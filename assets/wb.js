@@ -2046,6 +2046,218 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
 
+        // ============================================================
+        // DA42 Performance Module (AFM 5.3, 依機號查表)
+        // ============================================================
+        const DA42_PERF_FILES = {
+            'B-89001': 'da42_b89001_performance_afm_rev9.json',
+            'B-89002': 'da42_b89002_da42_vi_performance_rev7_complete.json'
+        };
+        const da42PerfCache = {}; // tail -> JSON | 'loading' | 'error'
+
+        // 三維內插 (重量 × 壓力高度 × OAT)。超出上限或遇 AFM 空格回傳 null；低於下限取最低格並標記
+        function da42Lookup(tables, weight, pa, oat, field) {
+            const axis = (arr, x) => {
+                if (x > arr[arr.length - 1]) return null;
+                const b = perfFindBracket(arr, x);
+                const pts = [[b.i0, 1 - b.t], [b.i1, b.t]].filter(p => p[1] > 1e-9);
+                return { pts, low: x < arr[0] };
+            };
+            const sorted = tables.slice().sort((a, b) => a.weight_kg - b.weight_kg);
+            if (!sorted.length) return null;
+            const w = axis(sorted.map(t => t.weight_kg), weight);
+            if (!w) return null;
+            let value = 0, low = w.low;
+            for (const [wi, wf] of w.pts) {
+                const rows = sorted[wi].rows;
+                const oats = Object.keys(rows[0][field]).filter(k => k !== 'isa').map(Number).sort((a, b) => a - b);
+                const p = axis(rows.map(r => r.press_alt_ft), pa);
+                const o = axis(oats, oat);
+                if (!p || !o) return null;
+                low = low || p.low || o.low;
+                for (const [pi, pf] of p.pts) {
+                    for (const [oi, of] of o.pts) {
+                        const v = rows[pi][field][String(oats[oi])];
+                        if (typeof v !== 'number') return null;
+                        value += v * wf * pf * of;
+                    }
+                }
+            }
+            return { value, low };
+        }
+
+        function da42WindFactor(f, hw) {
+            const w = hw >= 0 ? f.headwind : f.tailwind;
+            return Math.max(0.5, 1 + (w.pct_change / 100) * (Math.abs(hw) / w.per_kt));
+        }
+
+        // AFM 百分比只加在 Ground Roll；增加的公尺數同步加到 50 ft 距離
+        function da42Distance(tables, weight, c, factors, groundPcts) {
+            const gr = da42Lookup(tables, weight, c.pa, c.oat, 'ground_roll');
+            const ob = da42Lookup(tables, weight, c.pa, c.oat, 'over_15m');
+            if (!gr || !ob) return null;
+            const wind = da42WindFactor(factors, c.hw);
+            const base = gr.value * wind;
+            const adj = groundPcts.reduce((v, pct) => v * (1 + pct / 100), base);
+            return { gr: adj, ob: ob.value * wind + (adj - base), low: gr.low || ob.low };
+        }
+
+        function da42Takeoff(data, weight, c, flaps) {
+            const f = data.takeoff_distance_factors;
+            const grass = { g5: 'up_to_5cm', g10: '5cm_to_10cm', g25: '25cm' }[c.surface];
+            const pcts = [];
+            if (grass) pcts.push(f.grass_runway_dry[grass].ground_roll_pct_increase);
+            if (grass && c.wet) pcts.push(f.grass_runway_wet_additional_pct);
+            if (c.soft) pcts.push(f.soft_ground_additional_ground_roll_pct);
+            if (c.slope > 0) pcts.push(c.slope * f.uphill_slope.ground_roll_pct_increase_per_1pct);
+            const tables = data.takeoff_distance_tables.filter(t => t.flaps === flaps);
+            return da42Distance(tables, weight, c, f, pcts);
+        }
+
+        function da42Landing(data, weight, c, flaps) {
+            const ld = data.landing_distance;
+            const f = ld.factors;
+            const abnormal = ld.abnormal_flap_tables || ld.abnormal_flap_position_tables;
+            const g = f.grass_runway_dry;
+            const pcts = [];
+            if (c.surface === 'g5') pcts.push((g.up_to_5cm || g['5cm']).ground_roll_pct_increase);
+            if (c.surface === 'g10') pcts.push(g['5cm_to_10cm'].ground_roll_pct_increase);
+            if (c.surface === 'g25') pcts.push((g.over_10cm || g.longer_than_10cm).ground_roll_min_pct_increase);
+            if (c.soft || (c.wet && c.surface !== 'paved')) pcts.push(f.grass_runway_wet_or_soft_ground_roll_pct_increase);
+            if (c.slope < 0) pcts.push(-c.slope * f.downhill_slope.ground_roll_pct_increase_per_1pct);
+            const res = da42Distance(flaps === 'LDG' ? ld.tables : abnormal, weight, c, f, pcts);
+            if (res && c.wet && c.surface === 'paved' && !c.soft) {
+                const k = 1 + f.paved_runway_wet_pct_increase / 100;
+                res.gr *= k;
+                res.ob *= k;
+            }
+            return res;
+        }
+
+        function da42ReadCond(panel, p) {
+            const el = n => panel.querySelector(`.wb42-${p}-${n}`);
+            const num = (n, d) => { const v = parseFloat(el(n).value); return isNaN(v) ? d : v; };
+            return {
+                pa: num('pa', 0), oat: num('oat', 15), slope: num('slope', 0),
+                hw: perfHeadwind(num('rwy', 0), num('wdir', 0), num('wspd', 0)),
+                surface: el('surface').value, wet: el('wet').checked, soft: el('soft').checked
+            };
+        }
+
+        function ensureDa42PerfPanel() {
+            let panel = container.querySelector('.apex-wb-perf');
+            if (panel) return panel;
+            const css = 'padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;';
+            const num = (cls, label, val, step) => `<label>${label} <input type="number" class="${cls}" value="${val}" step="${step}" style="width:64px;${css}"></label>`;
+            const sel = (cls, label, opts) => `<label>${label} <select class="${cls}" style="${css}">${opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`;
+            const check = (cls, label) => `<label><input type="checkbox" class="${cls}"> ${label}</label>`;
+            const runway = p => num(`wb42-${p}-pa`, 'PA (ft)', 0, 100) + num(`wb42-${p}-oat`, 'OAT (°C)', 15, 1)
+                + num(`wb42-${p}-rwy`, 'RWY HDG', '040', 10) + num(`wb42-${p}-wdir`, 'W. Dir', '040', 10)
+                + num(`wb42-${p}-wspd`, 'W. Spd (kt)', 10, 1) + num(`wb42-${p}-slope`, 'Slope (%, 上坡+)', 0, 0.1)
+                + sel(`wb42-${p}-surface`, 'Surface', [['paved', 'Paved'], ['g5', 'Grass ≤5cm'], ['g10', 'Grass 5-10cm'], ['g25', p === 'to' ? 'Grass 10-25cm' : 'Grass >10cm']])
+                + check(`wb42-${p}-wet`, 'Wet') + check(`wb42-${p}-soft`, 'Soft ground');
+            const air = p => num(`wb42-${p}-pa`, 'PA (ft)', 2000, 100) + num(`wb42-${p}-oat`, 'OAT (°C)', 15, 1);
+            const row = (title, out, inputs) => `
+                <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
+                    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                        <span style="font-size:12px;font-weight:700;color:#334155;">${title}</span>
+                        <span class="${out}" style="font-weight:700;font-size:14px;">-</span>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">${inputs}</div>
+                </div>`;
+            const addM = Number(cfg.fuel_constants.accelerate_stop_add_m) || 85;
+
+            panel = document.createElement('div');
+            panel.className = 'apex-wb-perf';
+            panel.style.cssText = 'margin-top:16px;padding:12px 14px;border:1px solid #d9dee7;border-radius:8px;background:#fafbfd;';
+            panel.innerHTML = `
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                    <div style="font-weight:700;font-size:14px;color:#1e293b;">DA42 Performance</div>
+                    <span class="wb42-status" style="font-size:12px;color:#64748b;"></span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    ${row('T/O Distance (Ground | 50ft)', 'wb42-out-to', sel('wb42-to-flaps', 'Flaps', [['UP', 'UP (Normal)'], ['APP', 'APP (Short field)']]) + runway('to'))}
+                    ${row('All Engines Climb', 'wb42-out-aeo', sel('wb42-aeo-flaps', 'Flaps', [['UP', 'UP'], ['APP', 'APP']]) + air('aeo'))}
+                    ${row('1 Engine Inop. Climb (Flaps UP)', 'wb42-out-oei', air('oei'))}
+                    ${row('LDG Distance (Ground | 50ft)', 'wb42-out-ldg', sel('wb42-ldg-flaps', 'Flaps', [['LDG', 'LDG'], ['ABN', 'APP / UP']]) + runway('ldg'))}
+                    ${row(`Accelerate-Stop (T/O GR + ${addM}m + LDG GR)`, 'wb42-out-as', '以 TOW 及 T/O 跑道條件計算（LDG flaps）')}
+                </div>
+                <div style="font-size:11px;color:#64748b;margin-top:8px;">* 有輸入值低於 AFM 表格下限，以最低格數值計算。</div>`;
+            const anchor = container.querySelector('.apex-wb-vspeeds') || container.querySelector('.apex-wb-grid') || container;
+            anchor.insertAdjacentElement('afterend', panel);
+            panel.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('input', calculate);
+                el.addEventListener('change', calculate);
+            });
+            return panel;
+        }
+
+        function da42LoadData(tail) {
+            if (da42PerfCache[tail]) return;
+            da42PerfCache[tail] = 'loading';
+            const file = DA42_PERF_FILES[tail];
+            const script = Array.from(document.getElementsByTagName('script')).map(s => s.src || '')
+                .find(s => s.includes('wb.js') || s.includes('wb-v'));
+            const base = (window.APEX_WB_ASSETS_URL || (script ? script.replace(/\/[^/?#]+([?#].*)?$/, '') : '')).replace(/\/$/, '');
+            const urls = base ? [`${base}/${file}`, `${base}/assets/${file}`, file] : [`assets/${file}`, file];
+            const tryFetch = i => i >= urls.length ? Promise.reject(new Error(file))
+                : fetch(urls[i]).then(r => r.ok ? r.json() : Promise.reject(new Error(file))).catch(() => tryFetch(i + 1));
+            tryFetch(0)
+                .then(json => { da42PerfCache[tail] = json; calculate(); })
+                .catch(() => { da42PerfCache[tail] = 'error'; calculate(); });
+        }
+
+        function updateDa42Performance(towMass, ldwMass, ac) {
+            if (type !== 'da42') return;
+            const panel = ensureDa42PerfPanel();
+            const q = s => panel.querySelector(s);
+            const show = (name, text, color) => {
+                const el = q(`.wb42-out-${name}`);
+                el.textContent = text;
+                el.style.color = color || '#0f172a';
+            };
+            const tail = String(ac.tail_number || '').trim().toUpperCase();
+            if (DA42_PERF_FILES[tail]) da42LoadData(tail);
+            const data = da42PerfCache[tail];
+            const status = q('.wb42-status');
+            if (!data || typeof data === 'string') {
+                status.textContent = !DA42_PERF_FILES[tail] ? `${tail} 無性能資料`
+                    : data === 'error' ? `找不到 ${DA42_PERF_FILES[tail]}` : '載入效能表中...';
+                ['to', 'aeo', 'oei', 'ldg', 'as'].forEach(n => show(n, '-'));
+                return;
+            }
+            status.textContent = `${tail}｜AFM ${data.document.doc_no} Rev. ${data.document.rev}`;
+
+            const amber = '#b45309', red = '#b91c1c';
+            const dist = (name, r) => r
+                ? show(name, `${Math.ceil(r.gr)} | ${Math.ceil(r.ob)} m${r.low ? ' *' : ''}`, r.low ? amber : '')
+                : show(name, 'OUT OF AFM', red);
+
+            const toC = da42ReadCond(panel, 'to');
+            const to = da42Takeoff(data, towMass, toC, q('.wb42-to-flaps').value);
+            dist('to', to);
+            dist('ldg', da42Landing(data, ldwMass, da42ReadCond(panel, 'ldg'), q('.wb42-ldg-flaps').value));
+
+            const climb = (name, tables) => {
+                const pa = parseFloat(q(`.wb42-${name}-pa`).value);
+                const oat = parseFloat(q(`.wb42-${name}-oat`).value);
+                const r = da42Lookup(tables, towMass, isNaN(pa) ? 2000 : pa, isNaN(oat) ? 15 : oat, 'roc');
+                if (!r) return show(name, 'OUT OF AFM', red);
+                const roc = Math.floor(r.value);
+                const weak = name === 'oei' && roc < data.climb_performance.one_engine_inoperative.caution_low_climb_threshold_fpm;
+                show(name, `${roc} fpm${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? red : r.low ? amber : '');
+            };
+            const aeoFlaps = q('.wb42-aeo-flaps').value;
+            climb('aeo', data.climb_performance.all_engines_operating.tables.filter(t => t.flaps === aeoFlaps));
+            climb('oei', data.climb_performance.one_engine_inoperative.tables);
+
+            const stop = da42Landing(data, towMass, toC, 'LDG');
+            if (!to || !stop) return show('as', 'OUT OF AFM', red);
+            const low = to.low || stop.low;
+            const addM = Number(cfg.fuel_constants.accelerate_stop_add_m) || 85;
+            show('as', `${Math.ceil(to.gr + addM + stop.gr)} m${low ? ' *' : ''}`, low ? amber : '');
+        }
+
         function calculate() {
             const ac = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
             container.querySelector('.wb-fuel-tank').textContent = `Fuel Tank: ${ac.fuel_tank}`;
@@ -2136,6 +2348,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             updateVspeeds(container, type, cfg, ac, towMass, ldwMass, false);
             updateDa40Performance(towMass, ldwMass);
+            updateDa42Performance(towMass, ldwMass, ac);
             validateLimits(ac, { zfw: zfwMass, tow: towMass, ldw: ldwMass });
         }
 
