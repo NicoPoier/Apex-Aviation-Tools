@@ -2534,4 +2534,4 @@ document.addEventListener('DOMContentLoaded', async () => {
         const initialAc = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
         syncFuelWithAircraft(initialAc, false);
         calculate();
-});
+})
