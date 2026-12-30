@@ -2535,4 +2535,3 @@ document.addEventListener('DOMContentLoaded', async () => {
         syncFuelWithAircraft(initialAc, false);
         calculate();
 });
-});
