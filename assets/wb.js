@@ -2499,8 +2499,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 					ctrl.style.removeProperty('background-color');
 					ctrl.style.removeProperty('color');
 					ctrl.style.removeProperty('border-color');
-				}
-			});
+				});
+			}
 		}
 
         const origCalculate = calculate;
