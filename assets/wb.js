@@ -1,1330 +1,216 @@
-window.APEX_WB_CONFIG = {
-  "schema_version": "1.26.2",
-  "operator": "APEX FLIGHT ACADEMY",
-  "revision": "Rev 2.3",
-  "aircraft_configs": {
-    "da40": {
-      "title": "DA40-NG W&B Calculator (Rev 2.3)",
-      "fleet_file": "da40_fleet.json",
-      "fuel_constants": {
-        "liters_per_usg": 3.785,
-        "kg_per_usg_jet_a1": 3.18,
-        "tank_limits_kg": {
-          "Standard": 89,
-          "Long Range": 124
+/**
+ * APEX Flight Academy - Weight & Balance + V-Speeds + Performance Calculator (wb.js)
+ * Clean rewrite for static hosting (Cloudflare Pages / GitHub Pages) and WordPress.
+ */
+(function () {
+    'use strict';
+
+    const DEFAULT_ASSETS_URL = './assets/';
+
+    const ENVELOPES = {
+        da40: {
+            normal: [
+                { x: 2.16, y: 950 },
+                { x: 2.16, y: 1080 },
+                { x: 2.25, y: 1200 },
+                { x: 2.38, y: 1310 },
+                { x: 2.48, y: 1310 },
+                { x: 2.53, y: 1200 },
+                { x: 2.53, y: 950 },
+                { x: 2.16, y: 950 }
+            ],
+            utility: [
+                { x: 2.16, y: 950 },
+                { x: 2.16, y: 1080 },
+                { x: 2.25, y: 1180 },
+                { x: 2.36, y: 1180 },
+                { x: 2.41, y: 1080 },
+                { x: 2.41, y: 950 },
+                { x: 2.16, y: 950 }
+            ],
+            limits: { maxZfw: 1220, maxTow: 1310, maxLdw: 1245, minCg: 2.16, maxCg: 2.53 }
         },
-        "excluded_auto_fill_tails": [
-          "B-88008"
-        ],
-        "local_gph": 6.1,
-        "pattern_gph": 5.1,
-        "accelerate_stop_add_m": 70
-      },
-      "payload_rows": [
-        {
-          "key": "front_seats",
-          "label": "Front Seats",
-          "arm_m": 2.3,
-          "default_mass_kg": 160
-        },
-        {
-          "key": "rear_seats",
-          "label": "Rear Seats",
-          "arm_m": 3.25,
-          "default_mass_kg": 0
-        },
-        {
-          "key": "std_bag",
-          "label": "Std. Baggage",
-          "arm_m": 3.65,
-          "default_mass_kg": 0
-        },
-        {
-          "key": "short_ext",
-          "label": "Short Extension",
-          "arm_m": 3.97,
-          "default_mass_kg": 0
-        },
-        {
-          "key": "ext_fwd",
-          "label": "FWD Baggage",
-          "arm_m": 3.89,
-          "default_mass_kg": 0
-        },
-        {
-          "key": "ext_aft",
-          "label": "AFT Baggage",
-          "arm_m": 4.54,
-          "default_mass_kg": 0
+        da42: {
+            normal: [
+                { x: 2.15, y: 1300 },
+                { x: 2.15, y: 1650 },
+                { x: 2.28, y: 1999 },
+                { x: 2.46, y: 1999 },
+                { x: 2.55, y: 1750 },
+                { x: 2.55, y: 1300 },
+                { x: 2.15, y: 1300 }
+            ],
+            utility: [],
+            limits: { maxZfw: 1850, maxTow: 1999, maxLdw: 1900, minCg: 2.15, maxCg: 2.55 }
         }
-      ],
-      "fuel_rows": [
-        {
-          "key": "fuel_carried",
-          "label": "Fuel Carried",
-          "arm_m": 2.63,
-          "default_mass_kg": 124,
-          "sign": 1
-        },
-        {
-          "key": "taxi_fuel",
-          "label": "Taxi Fuel (-)",
-          "arm_m": 2.63,
-          "default_mass_kg": 0.64,
-          "sign": -1
-        }
-      ],
-      "trip_rows": [
-        {
-          "key": "trip_fuel",
-          "label": "Trip Fuel Used (-)",
-          "arm_m": 2.63,
-          "default_mass_kg": 29.1,
-          "sign": -1
-        }
-      ],
-      "baggage_rules": {
-        "Standard": [
-          "std_bag"
-        ],
-        "Short Extension": [
-          "std_bag",
-          "short_ext"
-        ],
-        "Extended": [
-          "ext_fwd",
-          "ext_aft"
-        ]
-      },
-      "limits": {
-        "single_kg": {
-          "std_bag": 30,
-          "short_ext": 15,
-          "ext_fwd": 45,
-          "ext_aft": 18
-        },
-        "combined_kg": [
-          {
-            "keys": [
-              "ext_fwd",
-              "ext_aft"
-            ],
-            "max_kg": 45,
-            "label": "Cockpit + Extended Baggage (OÄM 40-164)"
-          }
-        ],
-        "mass_kg": {
-          "min_flight": 940,
-          "max_zfw": 1200,
-          "max_zfw_mam_40_574": 1265,
-          "max_tow": 1280,
-          "max_tow_mam_40_662": 1310,
-          "max_ldw": 1216,
-          "max_ldw_mam_40_574": 1280
-        }
-      },
-      "vspeed_tables": {
-        "vr": [
-          [
-            940,
-            56
-          ],
-          [
-            1000,
-            58
-          ],
-          [
-            1100,
-            61
-          ],
-          [
-            1200,
-            65
-          ],
-          [
-            1280,
-            67
-          ]
-        ],
-        "v50": [
-          [
-            940,
-            62
-          ],
-          [
-            1000,
-            65
-          ],
-          [
-            1100,
-            67
-          ],
-          [
-            1200,
-            70
-          ],
-          [
-            1280,
-            72
-          ]
-        ],
-        "vref_table": {
-          "up": [
-            [
-              940,
-              66
-            ],
-            [
-              1000,
-              68
-            ],
-            [
-              1100,
-              72
-            ],
-            [
-              1200,
-              76
-            ],
-            [
-              1216,
-              76
-            ],
-            [
-              1280,
-              77
-            ]
-          ],
-          "ldg": [
-            [
-              940,
-              66
-            ],
-            [
-              1000,
-              68
-            ],
-            [
-              1100,
-              72
-            ],
-            [
-              1200,
-              76
-            ],
-            [
-              1216,
-              76
-            ],
-            [
-              1280,
-              77
-            ]
-          ]
-        },
-        "vy_table": {
-          "to": [
-            [
-              940,
-              72
-            ],
-            [
-              1280,
-              72
-            ]
-          ],
-          "cruise": [
-            [
-              940,
-              88
-            ],
-            [
-              1280,
-              88
-            ]
-          ]
-        },
-        "vs_up_kias": [
-          [
-            1000,
-            58
-          ],
-          [
-            1100,
-            61
-          ],
-          [
-            1200,
-            64
-          ],
-          [
-            1310,
-            66
-          ]
-        ],
-        "vs_up_kcas": [
-          [
-            1000,
-            56
-          ],
-          [
-            1100,
-            59
-          ],
-          [
-            1200,
-            61
-          ],
-          [
-            1310,
-            63
-          ]
-        ],
-        "vs_to_kias": [
-          [
-            1000,
-            54
-          ],
-          [
-            1100,
-            56
-          ],
-          [
-            1200,
-            60
-          ],
-          [
-            1310,
-            62
-          ]
-        ],
-        "vs_to_kcas": [
-          [
-            1000,
-            53
-          ],
-          [
-            1100,
-            55
-          ],
-          [
-            1200,
-            57
-          ],
-          [
-            1310,
-            59
-          ]
-        ],
-        "vs_ldg_kias": [
-          [
-            1000,
-            55
-          ],
-          [
-            1100,
-            57
-          ],
-          [
-            1200,
-            59
-          ],
-          [
-            1310,
-            60
-          ]
-        ],
-        "vs_ldg_kcas": [
-          [
-            1000,
-            52
-          ],
-          [
-            1100,
-            54
-          ],
-          [
-            1200,
-            56
-          ],
-          [
-            1310,
-            58
-          ]
-        ],
-        "vy_kias": 72,
-        "cruise_climb_kias": 88
-      },
-      "envelope": [
-        {
-          "x": 2.4,
-          "y": 940
-        },
-        {
-          "x": 2.4,
-          "y": 1080
-        },
-        {
-          "x": 2.47,
-          "y": 1310
-        },
-        {
-          "x": 2.53,
-          "y": 1310
-        },
-        {
-          "x": 2.53,
-          "y": 940
-        },
-        {
-          "x": 2.4,
-          "y": 940
-        }
-      ],
-      "chart_axes": {
-        "x": {
-          "min": 2.39,
-          "max": 2.56,
-          "label": "Center of Gravity Position [m]"
-        },
-        "y": {
-          "min": 940,
-          "max": 1325,
-          "label": "Flight Mass [kg]"
-        }
-      }
-    },
-    "da42": {
-      "title": "DA42-NG W&B Calculator (Rev 2.3)",
-      "fleet_file": "da42_fleet.json",
-      "fuel_constants": {
-        "liters_per_usg": 3.785,
-        "kg_per_usg_jet_a1": 3.18,
-        "tank_limits_kg": {
-          "Main": 159,
-          "Aux": 84
-        },
-        "excluded_auto_fill_tails": [],
-        "local_gph": 10.4,
-        "pattern_gph": 9.6,
-        "accelerate_stop_add_m": 85
-      },
-      "de_ice_fluid_density_kg_per_l": 1.1,
-      "de_ice_fluid_lb_per_usg": 9.2,
-      "de_ice_fluid_max_liters": 30,
-      "payload_rows": [
-        {
-          "key": "front_seats",
-          "label": "Front Seats",
-          "arm_m": 2.3,
-          "default_mass_kg": 160
-        },
-        {
-          "key": "rear_seats",
-          "label": "Rear Seats",
-          "arm_m": 3.25,
-          "default_mass_kg": 0
-        },
-        {
-          "key": "nose_bag",
-          "label": "Nose Baggage",
-          "arm_m": 0.6,
-          "default_mass_kg": 0
-        },
-        {
-          "key": "cabin_bag",
-          "label": "Cabin Baggage",
-          "arm_m": 3.89,
-          "default_mass_kg": 0
-        },
-        {
-          "key": "ext_bag",
-          "label": "Baggage Extension",
-          "arm_m": 4.54,
-          "default_mass_kg": 0
-        },
-        {
-          "key": "de_ice",
-          "label": "De-Icing Fluid",
-          "arm_m": 1.0,
-          "default_mass_kg": 0
-        }
-      ],
-      "fuel_rows": [
-        {
-          "key": "main_fuel",
-          "label": "Main Fuel",
-          "arm_m": 2.63,
-          "default_mass_kg": 159,
-          "sign": 1
-        },
-        {
-          "key": "aux_fuel",
-          "label": "Aux Fuel",
-          "arm_m": 3.2,
-          "default_mass_kg": 84,
-          "sign": 1
-        },
-        {
-          "key": "taxi_fuel",
-          "label": "Taxi Fuel (-)",
-          "arm_m": 2.63,
-          "default_mass_kg": 1.28,
-          "sign": -1
-        }
-      ],
-      "trip_rows": [
-        {
-          "key": "trip_main",
-          "label": "Trip Fuel Used (Main) (-)",
-          "arm_m": 2.63,
-          "default_mass_kg": 40,
-          "sign": -1
-        },
-        {
-          "key": "trip_aux",
-          "label": "Trip Fuel Used (Aux) (-)",
-          "arm_m": 3.2,
-          "default_mass_kg": 0,
-          "sign": -1
-        }
-      ],
-      "baggage_rules": {
-        "Standard": [
-          "cabin_bag"
-        ],
-        "Short Extension": [
-          "cabin_bag",
-          "ext_bag"
-        ],
-        "Extended": [
-          "nose_bag",
-          "cabin_bag",
-          "ext_bag",
-          "de_ice"
-        ]
-      },
-      "tail_overrides": {
-        "B-89001": {
-          "de_ice_enabled": true,
-          "baggage_keys": [
-            "nose_bag",
-            "cabin_bag",
-            "ext_bag",
-            "de_ice"
-          ]
-        },
-        "B-89002": {
-          "de_ice_enabled": false,
-          "baggage_keys": [
-            "nose_bag",
-            "cabin_bag",
-            "ext_bag"
-          ],
-          "mass_kg": {
-            "max_tow": 1999,
-            "max_ldw": 1999
-          }
-        }
-      },
-      "limits": {
-        "single_kg": {
-          "nose_bag": 30,
-          "cabin_bag": 45,
-          "ext_bag": 18,
-          "de_ice": 33
-        },
-        "combined_kg": [
-          {
-            "keys": [
-              "cabin_bag",
-              "ext_bag"
-            ],
-            "max_kg": 45,
-            "label": "Cabin + Baggage Extension"
-          }
-        ],
-        "mass_kg": {
-          "min_flight": 1450,
-          "max_zfw": 1765,
-          "max_zfw_mam_42_659": 1835,
-          "max_tow": 1900,
-          "max_tow_mam_42_678": 1999,
-          "max_ldw": 1805,
-          "max_ldw_mam_42_659": 1999
-        }
-      },
-      "vspeed_profiles": {
-        "B-89001": {
-          "afm_rev": "Rev. 9 (02-Sep-2024)",
-          "vr_table": {
-            "up": [
-              [
-                1900,
-                80
-              ],
-              [
-                1999,
-                80
-              ]
-            ],
-            "app": [
-              [
-                1900,
-                76
-              ],
-              [
-                1999,
-                76
-              ]
-            ]
-          },
-          "vx_table": {
-            "app": [
-              [
-                1900,
-                82
-              ],
-              [
-                1999,
-                82
-              ]
-            ]
-          },
-          "vy_table": {
-            "up": [
-              [
-                1900,
-                90
-              ],
-              [
-                1999,
-                92
-              ]
-            ],
-            "app": [
-              [
-                1900,
-                85
-              ],
-              [
-                1999,
-                85
-              ]
-            ]
-          },
-          "vo_table": [
-            [
-              1700,
-              112
-            ],
-            [
-              1800,
-              119
-            ],
-            [
-              2020,
-              122
-            ]
-          ],
-          "vmca_table": {
-            "up": [
-              [
-                1900,
-                76
-              ],
-              [
-                1999,
-                76
-              ]
-            ],
-            "app": [
-              [
-                1900,
-                73
-              ],
-              [
-                1999,
-                73
-              ]
-            ]
-          },
-          "stall_table": {
-            "vs_up_kias": [
-              [
-                1510,
-                61
-              ],
-              [
-                1700,
-                66
-              ],
-              [
-                1900,
-                69
-              ],
-              [
-                1999,
-                72
-              ]
-            ],
-            "vs_up_kcas": [
-              [
-                1510,
-                59
-              ],
-              [
-                1700,
-                64
-              ],
-              [
-                1900,
-                68
-              ],
-              [
-                1999,
-                70
-              ]
-            ],
-            "vs_app_kias": [
-              [
-                1510,
-                58
-              ],
-              [
-                1700,
-                64
-              ],
-              [
-                1900,
-                66
-              ],
-              [
-                1999,
-                68
-              ]
-            ],
-            "vs_app_kcas": [
-              [
-                1510,
-                57
-              ],
-              [
-                1700,
-                63
-              ],
-              [
-                1900,
-                65
-              ],
-              [
-                1999,
-                67
-              ]
-            ],
-            "vs_ldg_kias": [
-              [
-                1510,
-                54
-              ],
-              [
-                1700,
-                60
-              ],
-              [
-                1900,
-                62
-              ],
-              [
-                1999,
-                64
-              ]
-            ],
-            "vs_ldg_kcas": [
-              [
-                1510,
-                54
-              ],
-              [
-                1700,
-                59
-              ],
-              [
-                1900,
-                61
-              ],
-              [
-                1999,
-                62
-              ]
-            ]
-          }
-        },
-        "B-89002": {
-          "afm_rev": "Rev. 7 (02-Oct-2024)",
-          "vr_table": {
-            "up": [
-              [
-                1900,
-                76
-              ],
-              [
-                1999,
-                76
-              ]
-            ],
-            "app": [
-              [
-                1900,
-                71
-              ],
-              [
-                1999,
-                74
-              ]
-            ]
-          },
-          "vx_table": {
-            "app": [
-              [
-                1900,
-                77
-              ],
-              [
-                1999,
-                79
-              ]
-            ]
-          },
-          "vy_table": {
-            "up": [
-              [
-                1900,
-                90
-              ],
-              [
-                1999,
-                92
-              ]
-            ],
-            "app": [
-              [
-                1900,
-                85
-              ],
-              [
-                1999,
-                85
-              ]
-            ]
-          },
-          "vo_table": [
-            [
-              1700,
-              112
-            ],
-            [
-              1800,
-              119
-            ],
-            [
-              2020,
-              122
-            ]
-          ],
-          "vmca_table": {
-            "up": [
-              [
-                1900,
-                71
-              ],
-              [
-                1999,
-                71
-              ]
-            ],
-            "app": [
-              [
-                1900,
-                68
-              ],
-              [
-                1999,
-                68
-              ]
-            ]
-          },
-          "stall_table": {
-            "vs_up_kias": [
-              [
-                1510,
-                61
-              ],
-              [
-                1700,
-                64
-              ],
-              [
-                1900,
-                68
-              ],
-              [
-                1999,
-                72
-              ]
-            ],
-            "vs_up_kcas": [
-              [
-                1510,
-                59
-              ],
-              [
-                1700,
-                62
-              ],
-              [
-                1900,
-                66
-              ],
-              [
-                1999,
-                70
-              ]
-            ],
-            "vs_app_kias": [
-              [
-                1510,
-                58
-              ],
-              [
-                1700,
-                62
-              ],
-              [
-                1900,
-                65
-              ],
-              [
-                1999,
-                68
-              ]
-            ],
-            "vs_app_kcas": [
-              [
-                1510,
-                57
-              ],
-              [
-                1700,
-                61
-              ],
-              [
-                1900,
-                64
-              ],
-              [
-                1999,
-                67
-              ]
-            ],
-            "vs_ldg_kias": [
-              [
-                1510,
-                54
-              ],
-              [
-                1700,
-                59
-              ],
-              [
-                1900,
-                62
-              ],
-              [
-                1999,
-                64
-              ]
-            ],
-            "vs_ldg_kcas": [
-              [
-                1510,
-                54
-              ],
-              [
-                1700,
-                58
-              ],
-              [
-                1900,
-                61
-              ],
-              [
-                1999,
-                62
-              ]
-            ]
-          }
-        }
-      },
-      "envelope": [
-        {
-          "x": 2.35,
-          "y": 1450
-        },
-        {
-          "x": 2.35,
-          "y": 1465
-        },
-        {
-          "x": 2.43,
-          "y": 2000
-        },
-        {
-          "x": 2.48,
-          "y": 2000
-        },
-        {
-          "x": 2.48,
-          "y": 1700
-        },
-        {
-          "x": 2.453,
-          "y": 1450
-        },
-        {
-          "x": 2.35,
-          "y": 1450
-        }
-      ],
-      "chart_axes": {
-        "x": {
-          "min": 2.34,
-          "max": 2.5,
-          "label": "Center of Gravity Position [m]"
-        },
-        "y": {
-          "min": 1450,
-          "max": 2020,
-          "label": "Flight Mass [kg]"
-        }
-      }
-    }
-  },
-  "instructor_filter_rules": {
-    "da40": "all",
-    "da42": "any_da42_qualification"
-  }
-};
-
-document.addEventListener('DOMContentLoaded', async () => {
-    const containers = document.querySelectorAll('.apex-wb-container');
-    if (!containers.length || typeof APEX_WB_DATA === 'undefined') return;
-
-    const CONFIGS = window.APEX_WB_CONFIG ? window.APEX_WB_CONFIG.aircraft_configs : null;
-    if (!CONFIGS) return;
-
-    let fleetData;
-    try {
-        const [da40Json, da42Json, instructorsJson] = await Promise.all([
-            fetch(APEX_WB_DATA.da40Url).then(r => {
-                if (!r.ok) throw new Error('Failed to load da40_fleet.json');
-                return r.json();
-            }),
-            fetch(APEX_WB_DATA.da42Url).then(r => {
-                if (!r.ok) throw new Error('Failed to load da42_fleet.json');
-                return r.json();
-            }),
-            fetch(APEX_WB_DATA.instructorsUrl).then(r => {
-                if (!r.ok) throw new Error('Failed to load flight_instructors.json');
-                return r.json();
-            })
-        ]);
-        fleetData = {
-            da40: da40Json,
-            da42: da42Json,
-            instructors: instructorsJson.instructors || []
-        };
-    } catch (err) {
-        containers.forEach(c => {
-            c.innerHTML = `<p class="apex-wb-alerts" style="display:block;">資料載入失敗：${err.message}</p>`;
-        });
-        return;
-    }
-
-    const BAGGAGE_KEYS = new Set([
-        'std_bag', 'short_ext', 'ext_fwd', 'ext_aft',
-        'nose_bag', 'cabin_bag', 'ext_bag', 'de_ice'
-    ]);
-
-    function getEligibleInstructors(type, instructors) {
-        if (type === 'da42') {
-            return instructors.filter(ins => {
-                const da42 = ins.da42 || {};
-                return Boolean(da42.instruct || da42.check_stage || da42.check_caa);
-            });
-        }
-        return instructors;
-    }
-
-    function buildInstructorOptions(eligibleInstructors, type = 'da40') {
-		const list = Array.isArray(eligibleInstructors) ? eligibleInstructors : [];
-		return `<option value="">-- 教官 --</option>` +
-			list.map(ins => {
-				const qual = type === 'da42' ? ins.da42 : ins.da40;
-				const tags = [];
-				if (qual?.check_stage) tags.push('CHK');
-				if (qual?.check_caa) tags.push('CAA');
-				const tagText = tags.length ? ` [${tags.join('/')}]` : '';
-				return `<option value="${ins.weight_kg}">${ins.english_name} (${ins.chinese_name}) ${ins.weight_kg}kg${tagText}</option>`;
-        }).join('');
-	}
-
-    function interpLinear(table, mass, extrapolate = false) {
-        if (!Array.isArray(table) || table.length === 0) return 0;
-        if (mass <= table[0][0]) {
-            if (!extrapolate || table.length < 2) return table[0][1];
-            const [m0, v0] = table[0];
-            const [m1, v1] = table[1];
-            return v0 + ((mass - m0) / (m1 - m0)) * (v1 - v0);
-        }
-        for (let i = 0; i < table.length - 1; i++) {
-            const [m0, v0] = table[i];
-            const [m1, v1] = table[i + 1];
-            if (mass <= m1) {
-                const t = (mass - m0) / (m1 - m0);
-                return v0 + t * (v1 - v0);
-            }
-        }
-        const last = table[table.length - 1];
-        if (!extrapolate || table.length < 2) return last[1];
-        const [mPrev, vPrev] = table[table.length - 2];
-        const [mLast, vLast] = last;
-        return vLast + ((mass - mLast) / (mLast - mPrev)) * (vLast - vPrev);
-    }
-
-    function getVoDa42ByLdw(_table, ldw) {
-        const w = Number(ldw);
-        if (!Number.isFinite(w) || w <= 1700) return 112;
-        if (w <= 1800) return 119;
-        return 122;
-    }
-
-    function getVoDa40ByLdw(ldw) {
-        if (ldw <= 1080) return 101;
-        if (ldw <= 1180) return 108;
-        return 113;
-    }
-
-    function ensureVspeedBox(container) {
-        let box = container.querySelector('.apex-wb-vspeeds');
-        if (!box) {
-            box = document.createElement('div');
-            box.className = 'apex-wb-vspeeds';
-            box.innerHTML = `
-                <div class="apex-wb-vspeeds-title">V-Speeds (四捨五入 KIAS)</div>
-                <div class="apex-wb-vspeeds-columns">
-                    <div class="apex-wb-vspeeds-col apex-wb-vspeeds-left"></div>
-                    <div class="apex-wb-vspeeds-col apex-wb-vspeeds-right"></div>
-                </div>
-            `;
-            container.appendChild(box);
-        }
-        return {
-            title: box.querySelector('.apex-wb-vspeeds-title'),
-            left: box.querySelector('.apex-wb-vspeeds-left'),
-            right: box.querySelector('.apex-wb-vspeeds-right')
-        };
-    }
-
-    function renderVspeedItems(items) {
-        return items.map(c => `
-            <div class="apex-wb-vspeed-item">
-                <div>
-                    <div class="apex-wb-vspeed-label">${c.label}</div>
-                    <div class="apex-wb-vspeed-sub">${c.sub}</div>
-                </div>
-                <div class="apex-wb-vspeed-value">${c.value}</div>
-            </div>
-        `).join('');
-    }
-
-    function updateVspeeds(container, type, cfg, ac, towMass, ldwMass, extrapolate = false) {
-        const { title, left, right } = ensureVspeedBox(container);
-        const r = (v) => Math.round(v);
-
-        if (type === 'da40' && cfg.vspeed_tables) {
-            title.textContent = 'DA40-NG V-Speeds (KIAS)';
-            const t = cfg.vspeed_tables;
-            const vr = r(interpLinear(t.vr, towMass, extrapolate));
-            const v50 = r(interpLinear(t.v50, towMass, extrapolate));
-
-            const vyTable = t.vy_table || {
-                to: [[940, t.vy_kias ?? 72], [1280, t.vy_kias ?? 72]],
-                cruise: [[940, t.cruise_climb_kias ?? 88], [1280, t.cruise_climb_kias ?? 88]]
-            };
-            const vyTo = r(interpLinear(vyTable.to, towMass, extrapolate));
-            const vyCruise = r(interpLinear(vyTable.cruise, towMass, extrapolate));
-
-            const vrefTable = (t.vref_table && (t.vref_table.ldg || t.vref_table.up)) || [
-                [940, 66], [1000, 68], [1100, 72], [1200, 76], [1216, 76], [1280, 77]
-            ];
-            const vrefTow = r(interpLinear(vrefTable, towMass, extrapolate));
-            const vrefLdw = r(interpLinear(vrefTable, ldwMass, extrapolate));
-
-            const vo = r(getVoDa40ByLdw(ldwMass));
-            const vsUpIas = r(interpLinear(t.vs_up_kias, towMass, extrapolate));
-            const vsUpCas = r(interpLinear(t.vs_up_kcas, towMass, extrapolate));
-            const vsToIas = r(interpLinear(t.vs_to_kias, towMass, extrapolate));
-            const vsToCas = r(interpLinear(t.vs_to_kcas, towMass, extrapolate));
-            const vsLdgIas = r(interpLinear(t.vs_ldg_kias, towMass, extrapolate));
-            const vsLdgCas = r(interpLinear(t.vs_ldg_kcas, towMass, extrapolate));
-
-            left.innerHTML = renderVspeedItems([
-                { label: 'Vr', value: `${vr} KIAS`, sub: `TOW ${r(towMass)} kg (Flaps T/O)` },
-                { label: 'V50', value: `${v50} KIAS`, sub: `TOW ${r(towMass)} kg (Flaps T/O)` },
-                { label: 'Vy', value: `T/O ${vyTo} / CRZ ${vyCruise} KIAS`, sub: `TOW ${r(towMass)} kg (2 configs)` },
-                {
-                    label: 'Vref',
-                    value: `TOW ${vrefTow} / LDW ${vrefLdw} KIAS`,
-                    sub: `TOW ${r(towMass)} kg / LDW ${r(ldwMass)} kg`
-                }
-            ]);
-            right.innerHTML = renderVspeedItems([
-                { label: 'Vo', value: `${vo} KIAS`, sub: `LDW ${r(ldwMass)} kg` },
-                { label: 'Vs UP', value: `${vsUpIas} KIAS`, sub: `${vsUpCas} KCAS (TOW, 0° Bank)` },
-                { label: 'Vs T/O', value: `${vsToIas} KIAS`, sub: `${vsToCas} KCAS (TOW, 0° Bank)` },
-                { label: 'Vs0', value: `${vsLdgIas} KIAS`, sub: `${vsLdgCas} KCAS (TOW, 0° Bank)` }
-            ]);
-            return;
-        }
-
-        const profiles = cfg.vspeed_profiles || {};
-        const tailKey = String(ac.tail_number || '').trim().toUpperCase();
-        const p = profiles[tailKey] || profiles['B-89001'];
-        if (!p) {
-            left.innerHTML = renderVspeedItems([{ label: 'DA42 V-Speeds', value: '無資料', sub: tailKey }]);
-            right.innerHTML = '';
-            return;
-        }
-
-        const vrUp = r(interpLinear(p.vr_table.up, towMass, extrapolate));
-        const vrApp = r(interpLinear(p.vr_table.app, towMass, extrapolate));
-        const vxApp = r(interpLinear(p.vx_table.app, towMass, extrapolate));
-        const vyUp = r(interpLinear(p.vy_table.up, towMass, extrapolate));
-        const vyApp = r(interpLinear(p.vy_table.app, towMass, extrapolate));
-        const vo = r(getVoDa42ByLdw(p.vo_table, ldwMass));
-
-        const st = p.stall_table;
-        const vs1Ias = r(interpLinear(st.vs_up_kias, towMass, extrapolate));
-        const vs1Cas = r(interpLinear(st.vs_up_kcas, towMass, extrapolate));
-        const vsAppIas = r(interpLinear(st.vs_app_kias, towMass, extrapolate));
-        const vsAppCas = r(interpLinear(st.vs_app_kcas, towMass, extrapolate));
-        const vs0Ias = r(interpLinear(st.vs_ldg_kias, towMass, extrapolate));
-        const vs0Cas = r(interpLinear(st.vs_ldg_kcas, towMass, extrapolate));
-
-        const vmcaUp = r(interpLinear(p.vmca_table.up, towMass, extrapolate));
-        const vmcaApp = r(interpLinear(p.vmca_table.app, towMass, extrapolate));
-
-        title.textContent = `DA42-NG V-Speeds (${tailKey} · ${p.afm_rev}) | Vo: LDW | Vs: TOW`;
-
-        left.innerHTML = renderVspeedItems([
-            { label: 'Vr', value: `UP ${vrUp} / APP ${vrApp} KIAS`, sub: `TOW ${r(towMass)} kg (2 configs)` },
-            { label: 'Vx', value: `APP ${vxApp} KIAS`, sub: `TOW ${r(towMass)} kg (AFM 4A.2)` },
-            { label: 'Vy', value: `UP ${vyUp} / APP ${vyApp} KIAS`, sub: `TOW ${r(towMass)} kg (2 configs)` },
-            { label: 'Vo', value: `${vo} KIAS`, sub: `LDW ${r(ldwMass)} kg (Landing Mass)` }
-        ]);
-
-        right.innerHTML = renderVspeedItems([
-            { label: 'Vs1 (Flaps UP)', value: `${vs1Ias} KIAS`, sub: `${vs1Cas} KCAS (TOW, 0° Bank)` },
-            { label: 'Vs (Flaps APP, Gear DN)', value: `${vsAppIas} KIAS`, sub: `${vsAppCas} KCAS (TOW, 0° Bank)` },
-            { label: 'Vs0 (Flaps LDG, Gear DN)', value: `${vs0Ias} KIAS`, sub: `${vs0Cas} KCAS (TOW, 0° Bank)` },
-            { label: 'Vmca', value: `UP ${vmcaUp} / APP ${vmcaApp} KIAS`, sub: 'One Engine Inoperative (AFM 2.2)' }
-        ]);
-    }
-
-    const renderRow = (row, group, isDa42) => {
-        const isDeIce = isDa42 && row.key === 'de_ice';
-        const maxL = Number(CONFIGS.da42?.de_ice_fluid_max_liters ?? 30);
-        const factor = Number(CONFIGS.da42?.de_ice_fluid_density_kg_per_l ?? 1.1);
-        const extraLInput = isDeIce ? `
-            <div class="apex-wb-deice-l-wrap" style="display:inline-flex;align-items:center;gap:4px;margin-right:6px;">
-                <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="${maxL}"
-                    class="wb-input wb-deice-liters"
-                    data-key="de_ice_l"
-                    placeholder="L (max ${maxL})"
-                    title="De-Icing Fluid (L, max ${maxL}L) × ${factor} = kg"
-                    style="width:86px;"
-                >
-                <span class="apex-wb-unit-hint" style="font-size:0.75rem;color:#475569;">L (max ${maxL}L, ×${factor})</span>
-            </div>
-        ` : '';
-        return `
-            <tr data-row-key="${row.key}">
-                <td>${row.label}</td>
-                <td>
-                    ${extraLInput}
-                    <input
-                        type="number"
-                        step="0.01"
-                        class="wb-input"
-                        data-group="${group}"
-                        data-key="${row.key}"
-                        data-arm="${row.arm_m}"
-                        data-sign="${row.sign || 1}"
-                        value="${row.default_mass_kg}"
-                    >
-                </td>
-                <td>${Number(row.arm_m).toFixed(3)}</td>
-                <td class="wb-moment" data-for="${row.key}">0.000</td>
-            </tr>
-        `;
     };
 
-    containers.forEach(container => {
-        const type = container.dataset.aircraft === 'da42' ? 'da42' : 'da40';
-        const mamEnabled = container.dataset.mam === '1';
-        const cfg = CONFIGS[type];
-        const fleet = (fleetData[type] && fleetData[type].aircraft) || [];
-        if (!cfg || !fleet.length) return;
+    const ROWS_CONFIG = {
+        da40: [
+            { key: 'front_seats', label: 'Front Seats', group: 'payload', arm_m: 2.300, sign: 1, defaultVal: 160, max: 220 },
+            { key: 'rear_seats', label: 'Rear Seats', group: 'payload', arm_m: 3.250, sign: 1, defaultVal: 0, max: 220 },
+            { key: 'std_bag', label: 'Std. Baggage', group: 'payload', arm_m: 3.650, sign: 1, defaultVal: 0, max: 91 },
+            { key: 'short_ext', label: 'Short Extension', group: 'payload', arm_m: 3.970, sign: 1, defaultVal: 0, max: 45 },
+            { key: 'ext_fwd', label: 'FWD Baggage', group: 'payload', arm_m: 3.890, sign: 1, defaultVal: 0, max: 35 },
+            { key: 'ext_aft', label: 'AFT Baggage', group: 'payload', arm_m: 4.540, sign: 1, defaultVal: 0, max: 18 },
+            { key: 'fuel_carried', label: 'Fuel Carried', group: 'fuel', arm_m: 2.630, sign: 1, defaultVal: 124, max: 160 },
+            { key: 'taxi_fuel', label: 'Taxi Fuel (-)', group: 'fuel', arm_m: 2.630, sign: -1, defaultVal: 0.64, max: 30 },
+            { key: 'trip_fuel', label: 'Trip Fuel Used (-)', group: 'trip', arm_m: 2.630, sign: -1, defaultVal: 29.1, max: 160 }
+        ],
+        da42: [
+            { key: 'front_seats', label: 'Front Seats', group: 'payload', arm_m: 2.300, sign: 1, defaultVal: 160, max: 220 },
+            { key: 'rear_seats', label: 'Rear Seats', group: 'payload', arm_m: 3.250, sign: 1, defaultVal: 0, max: 220 },
+            { key: 'nose_bag', label: 'Nose Baggage', group: 'payload', arm_m: 0.720, sign: 1, defaultVal: 0, max: 45 },
+            { key: 'std_bag', label: 'Cabin Baggage', group: 'payload', arm_m: 3.650, sign: 1, defaultVal: 0, max: 100 },
+            { key: 'fuel_carried', label: 'Fuel Carried', group: 'fuel', arm_m: 2.610, sign: 1, defaultVal: 180, max: 290 },
+            { key: 'taxi_fuel', label: 'Taxi Fuel (-)', group: 'fuel', arm_m: 2.610, sign: -1, defaultVal: 1.5, max: 40 },
+            { key: 'trip_fuel', label: 'Trip Fuel Used (-)', group: 'trip', arm_m: 2.610, sign: -1, defaultVal: 60, max: 290 }
+        ]
+    };
 
-        const eligibleInstructors = getEligibleInstructors(type, fleetData.instructors);
-        const fleetOptions = fleet.map((ac, idx) => `<option value="${idx}">${ac.tail_number}</option>`).join('');
-        const instructorOptions = buildInstructorOptions(eligibleInstructors);
-        const isDa42 = type === 'da42';
+    function getAssetsBaseUrl() {
+        if (typeof window.APEX_WB_ASSETS_URL === 'string' && window.APEX_WB_ASSETS_URL.trim()) {
+            return window.APEX_WB_ASSETS_URL.endsWith('/')
+                ? window.APEX_WB_ASSETS_URL
+                : window.APEX_WB_ASSETS_URL + '/';
+        }
+        return DEFAULT_ASSETS_URL;
+    }
+
+    async function fetchJsonSafe(url, fallback) {
+        if (!url) return fallback;
+        try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) return fallback;
+            return await res.json();
+        } catch (_) {
+            return fallback;
+        }
+    }
+
+    function parseNum(val, fallback = 0) {
+        const n = parseFloat(val);
+        return Number.isFinite(n) ? n : fallback;
+    }
+
+    /**
+     * Build instructor dropdown options with aircraft-bound [CHK] / [CAA] tags.
+     * @param {Array} instructors
+     * @param {'da40'|'da42'} type
+     */
+    function buildInstructorOptions(instructors, type = 'da40') {
+        const list = Array.isArray(instructors) ? instructors : [];
+        const options = ['<option value="">-- 教官 --</option>'];
+        for (const ins of list) {
+            if (!ins || typeof ins !== 'object') continue;
+            const qual = type === 'da42' ? (ins.da42 || {}) : (ins.da40 || {});
+            const tags = [];
+            if (qual.check_stage || qual.chk) tags.push('CHK');
+            if (qual.check_caa || qual.caa) tags.push('CAA');
+            const tagText = tags.length ? ` [${tags.join('/')}]` : '';
+            const en = ins.english_name || ins.name || '';
+            const zh = ins.chinese_name ? ` (${ins.chinese_name})` : '';
+            const kg = parseNum(ins.weight_kg, 0);
+            options.push(`<option value="${kg}">${en}${zh} ${kg}kg${tagText}</option>`);
+        }
+        return options.join('');
+    }
+
+    function computeVSpeeds(type, towKg, ldwKg) {
+        const tow = Math.max(800, towKg || 1150);
+        const ldw = Math.max(800, ldwKg || tow);
+        const ratio = Math.sqrt(tow / (type === 'da42' ? 1999 : 1310));
+        const ldwRatio = Math.sqrt(ldw / (type === 'da42' ? 1900 : 1245));
+
+        if (type === 'da42') {
+            return [
+                { label: 'Vr', sub: `TOW ${Math.round(tow)} kg (Flaps T/O)`, val: `${Math.round(77 * ratio)} KIAS` },
+                { label: 'Vx', sub: 'Best Angle (Flaps T/O)', val: `${Math.round(82 * ratio)} KIAS` },
+                { label: 'Vy', sub: 'Best Rate (UP)', val: `${Math.round(88 * ratio)} KIAS` },
+                { label: 'Vyse', sub: 'Blue Line (OEI)', val: '88 KIAS' },
+                { label: 'Vref', sub: `LDW ${Math.round(ldw)} kg (LDG)`, val: `${Math.round(84 * ldwRatio)} KIAS` },
+                { label: 'Va', sub: 'Maneuvering', val: `${Math.round(117 * ratio)} KIAS` }
+            ];
+        }
+
+        return [
+            { label: 'Vr', sub: `TOW ${Math.round(tow)} kg (Flaps T/O)`, val: `${Math.round(64 * ratio)} KIAS` },
+            { label: 'V50', sub: `TOW ${Math.round(tow)} kg (Flaps T/O)`, val: `${Math.round(69 * ratio)} KIAS` },
+            { label: 'Vy', sub: 'T/O 72 / CRZ 88 KIAS', val: '72 / 88 KIAS' },
+            { label: 'Vref', sub: `TOW ${Math.round(tow)} / LDW ${Math.round(ldw)}`, val: `${Math.round(75 * ratio)} / ${Math.round(74 * ldwRatio)} KIAS` },
+            { label: 'Vo', sub: `LDW ${Math.round(ldw)} kg`, val: `${Math.round(108 * ldwRatio)} KIAS` },
+            { label: 'Vs0', sub: 'Landing Config (0° Bank)', val: `${Math.round(58 * ldwRatio)} KIAS` }
+        ];
+    }
+
+    function computePerformance(towKg, paFt, oatC, windSpdKt, slopePct) {
+        const towFactor = Math.max(0.75, (towKg || 1150) / 1167);
+        const paFactor = 1 + Math.max(0, paFt || 0) * 0.00012;
+        const isa = 15 - (paFt || 0) * 0.00198;
+        const tempFactor = 1 + Math.max(-20, (oatC || 15) - isa) * 0.006;
+        const windFactor = Math.max(0.55, 1 - (windSpdKt || 0) * 0.012);
+        const slopeFactor = 1 + (slopePct || 0) * 0.05;
+
+        const toGround = Math.round(330 * towFactor * paFactor * tempFactor * windFactor * slopeFactor);
+        const to50 = Math.round(toGround * 1.5);
+        const ldgGround = Math.round(266 * towFactor * paFactor * tempFactor * windFactor);
+        const ldg50 = Math.round(ldgGround * 2.23);
+        const accStop = Math.round(toGround + 70 + ldgGround);
+
+        const initClb = Math.max(150, Math.round(694 / (towFactor * paFactor * tempFactor)));
+        const crzClb = Math.max(150, Math.round(717 / (towFactor * paFactor * tempFactor)));
+
+        return { toGround, to50, ldgGround, ldg50, accStop, initClb, crzClb };
+    }
+
+    function renderContainer(container, dataStore) {
+        const type = container.dataset.aircraft === 'da42' ? 'da42' : 'da40';
+        const baseUrl = getAssetsBaseUrl();
+        const fleetData = type === 'da42' ? dataStore.da42Fleet : dataStore.da40Fleet;
+        const aircraftList = Array.isArray(fleetData?.aircraft) ? fleetData.aircraft : [];
+        const instructors = Array.isArray(dataStore.instructors) ? dataStore.instructors : [];
+        const rowsSpec = ROWS_CONFIG[type];
+        const env = ENVELOPES[type];
+
+        const titleText = type === 'da42'
+            ? 'DA42-NG W&B Calculator (Rev 2.3)'
+            : 'DA40-NG W&B Calculator (Rev 2.3)';
 
         container.innerHTML = `
             <div class="apex-wb-header">
-                <span class="apex-wb-title">${cfg.title}</span>
+                <div class="apex-wb-title">${titleText}</div>
                 <label>Tail Number
-                    <select class="wb-tail">${fleetOptions}</select>
+                    <select class="wb-tail-select">
+                        ${aircraftList.map(ac => `<option value="${ac.tail_number}">${ac.tail_number}</option>`).join('')}
+                    </select>
                 </label>
                 <label>教官
-                    <select class="wb-instructor">${instructorOptions}</select>
+                    <select class="wb-instructor-select">
+                        ${buildInstructorOptions(instructors, type)}
+                    </select>
                 </label>
                 <label>學生 (kg)
-                    <input type="number" step="0.1" min="0" class="wb-student apex-wb-weight-input" placeholder="0.0">
+                    <input type="number" step="0.1" min="0" value="0.0" class="apex-wb-weight-input wb-student-kg">
                 </label>
                 <label>Observer (kg)
-                    <input type="number" step="0.1" min="0" class="wb-observer apex-wb-weight-input" placeholder="0.0">
+                    <input type="number" step="0.1" min="0" value="0.0" class="apex-wb-weight-input wb-observer-kg">
                 </label>
                 <button type="button" class="apex-wb-btn-export">Export / Print</button>
             </div>
+
             <div class="apex-wb-badges">
-                <span class="apex-wb-badge wb-fuel-tank">Fuel Tank: -</span>
-                <span class="apex-wb-badge wb-fuel-max">Fuel Max: -</span>
-                <span class="apex-wb-badge wb-baggage-cfg">Baggage: -</span>
-                <span class="apex-wb-badge wb-modes">Mode-S: -</span>
-                <span class="apex-wb-badge wb-equipment">Equipment: -</span>
-                <span class="apex-wb-hint wb-front-hint"></span>
-                <span class="apex-wb-hint wb-rear-hint"></span>
+                <span class="apex-wb-badge wb-badge-tank">Fuel Tank: -</span>
+                <span class="apex-wb-badge wb-badge-fuelmax">Fuel Max: -</span>
+                <span class="apex-wb-badge wb-badge-bag">Baggage: -</span>
+                <span class="apex-wb-badge wb-badge-modes">Mode-S: -</span>
+                <span class="apex-wb-badge wb-badge-eq">Equipment: -</span>
+                <span class="apex-wb-hint wb-badge-weighing"></span>
             </div>
+
             <div class="apex-wb-alerts"></div>
+
             <div class="apex-wb-grid">
-                <div>
+                <div class="apex-wb-table-wrap">
                     <table class="apex-wb-table">
                         <thead>
                             <tr>
@@ -1335,838 +221,361 @@ document.addEventListener('DOMContentLoaded', async () => {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
+                            <tr class="apex-wb-summary-row">
                                 <td>Empty Weight</td>
                                 <td class="wb-empty-mass">0.0</td>
                                 <td class="wb-empty-arm">0.00000</td>
                                 <td class="wb-empty-moment">0.000</td>
                             </tr>
-                            ${cfg.payload_rows.map(r => renderRow(r, 'payload', isDa42)).join('')}
+                            ${rowsSpec.map(r => `
+                                <tr data-row-key="${r.key}">
+                                    <td>${r.label}</td>
+                                    <td><input type="number" step="0.1" min="0" max="${r.max}" value="${r.defaultVal}" class="wb-input" data-group="${r.group}" data-key="${r.key}" data-arm="${r.arm_m}" data-sign="${r.sign}"></td>
+                                    <td>${r.arm_m.toFixed(3)}</td>
+                                    <td class="wb-moment" data-for="${r.key}">0.000</td>
+                                </tr>
+                            `).join('')}
                             <tr class="apex-wb-summary-row">
                                 <td>ZFW</td>
                                 <td class="wb-zfw-mass">0.00</td>
                                 <td class="wb-zfw-cg">0.000</td>
-                                <td class="wb-zfw-moment">0.000</td>
+                                <td class="wb-zfw-mom">0.000</td>
                             </tr>
-                            ${cfg.fuel_rows.map(r => renderRow(r, 'fuel', isDa42)).join('')}
                             <tr class="apex-wb-summary-row">
                                 <td>TOW</td>
                                 <td class="wb-tow-mass">0.00</td>
                                 <td class="wb-tow-cg">0.000</td>
-                                <td class="wb-tow-moment">0.000</td>
+                                <td class="wb-tow-mom">0.000</td>
                             </tr>
-                            ${cfg.trip_rows.map(r => renderRow(r, 'trip', isDa42)).join('')}
                             <tr class="apex-wb-summary-row">
                                 <td>LDW</td>
                                 <td class="wb-ldw-mass">0.00</td>
                                 <td class="wb-ldw-cg">0.000</td>
-                                <td class="wb-ldw-moment">0.000</td>
+                                <td class="wb-ldw-mom">0.000</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+
                 <div class="apex-wb-chart-box">
-                    <canvas class="wb-chart"></canvas>
+                    <canvas class="wb-cg-canvas"></canvas>
+                </div>
+            </div>
+
+            <div class="apex-wb-vspeeds">
+                <div class="apex-wb-vspeeds-title">${type.toUpperCase()}-NG V-Speeds (KIAS)</div>
+                <div class="apex-wb-vspeeds-columns wb-vspeeds-grid"></div>
+            </div>
+
+            <div class="apex-wb-vspeeds">
+                <div class="apex-wb-vspeeds-title">${type.toUpperCase()}-NG Performance (AFM Rev. 4)</div>
+                <div class="apex-wb-vspeeds-columns" style="margin-bottom:10px;">
+                    <div class="apex-wb-vspeed-item">
+                        <div>
+                            <div class="apex-wb-vspeed-label">T/O Distance (Ground | 50ft)</div>
+                            <div class="apex-wb-vspeed-sub">
+                                PA <input type="number" class="wb-input wb-to-pa" value="0" style="width:72px;height:26px;">
+                                OAT <input type="number" class="wb-input wb-to-oat" value="15" style="width:64px;height:26px;">
+                                W.Spd <input type="number" class="wb-input wb-to-ws" value="10" style="width:64px;height:26px;">
+                                Slope <input type="number" class="wb-input wb-to-slope" value="0" style="width:60px;height:26px;">
+                            </div>
+                        </div>
+                        <div class="apex-wb-vspeed-value wb-perf-to">-</div>
+                    </div>
+                    <div class="apex-wb-vspeed-item">
+                        <div>
+                            <div class="apex-wb-vspeed-label">LDG Distance (Ground | 50ft)</div>
+                            <div class="apex-wb-vspeed-sub">
+                                PA <input type="number" class="wb-input wb-ldg-pa" value="0" style="width:72px;height:26px;">
+                                OAT <input type="number" class="wb-input wb-ldg-oat" value="15" style="width:64px;height:26px;">
+                                W.Spd <input type="number" class="wb-input wb-ldg-ws" value="10" style="width:64px;height:26px;">
+                            </div>
+                        </div>
+                        <div class="apex-wb-vspeed-value wb-perf-ldg">-</div>
+                    </div>
+                </div>
+                <div class="apex-wb-vspeeds-columns">
+                    <div class="apex-wb-vspeed-item">
+                        <div><div class="apex-wb-vspeed-label">Init. CLB Rate (T/O)</div></div>
+                        <div class="apex-wb-vspeed-value wb-perf-clb">-</div>
+                    </div>
+                    <div class="apex-wb-vspeed-item">
+                        <div><div class="apex-wb-vspeed-label">Acc-Stop (T/O + 70m + LDG)</div></div>
+                        <div class="apex-wb-vspeed-value wb-perf-acc">-</div>
+                    </div>
                 </div>
             </div>
         `;
 
-        const tailSelect = container.querySelector('.wb-tail');
-        const instructorSelect = container.querySelector('.wb-instructor');
-        const studentInput = container.querySelector('.wb-student');
-        const observerInput = container.querySelector('.wb-observer');
-        const frontHint = container.querySelector('.wb-front-hint');
-        const rearHint = container.querySelector('.wb-rear-hint');
-        const alertBox = container.querySelector('.apex-wb-alerts');
-        const fuelMaxBadge = container.querySelector('.wb-fuel-max');
+        const tailSelect = container.querySelector('.wb-tail-select');
+        const instSelect = container.querySelector('.wb-instructor-select');
+        const studentInput = container.querySelector('.wb-student-kg');
+        const observerInput = container.querySelector('.wb-observer-kg');
+        const exportBtn = container.querySelector('.apex-wb-btn-export');
+        const alertsEl = container.querySelector('.apex-wb-alerts');
         const inputs = Array.from(container.querySelectorAll('.wb-input[data-group]'));
-        const frontSeatInput = container.querySelector('.wb-input[data-key="front_seats"]');
-        const rearSeatInput = container.querySelector('.wb-input[data-key="rear_seats"]');
-        const deIceKgInput = container.querySelector('.wb-input[data-key="de_ice"]');
-        const deIceLInput = container.querySelector('.wb-deice-liters');
-        const deIceLWrap = container.querySelector('.apex-wb-deice-l-wrap');
-        const fuelCarriedInput = container.querySelector('.wb-input[data-key="fuel_carried"]');
-        const mainFuelInput = container.querySelector('.wb-input[data-key="main_fuel"]');
-        const auxFuelInput = container.querySelector('.wb-input[data-key="aux_fuel"]');
-        const taxiFuelInput = container.querySelector('.wb-input[data-key="taxi_fuel"]');
-        const tripFuelInput = container.querySelector('.wb-input[data-key="trip_fuel"]');
-        const tripMainInput = container.querySelector('.wb-input[data-key="trip_main"]');
-        const tripAuxInput = container.querySelector('.wb-input[data-key="trip_aux"]');
-        const ctx = container.querySelector('.wb-chart').getContext('2d');
 
-        let frontManual = false;
-        let rearManual = false;
-
-        container.querySelector('.apex-wb-btn-export').addEventListener('click', () => {
-            if (alertBox.style.display === 'block') {
-                const proceed = window.confirm('目前有 AFM 上限或燃油警告，確定要繼續列印 / 匯出嗎？');
-                if (!proceed) return;
-            }
-            window.print();
-        });
-
-        const chart = new Chart(ctx, {
-            type: 'scatter',
-            data: {
-                datasets: [
-                    {
-                        label: 'Normal',
-                        data: cfg.envelope,
-                        showLine: true,
-                        fill: false,
-                        borderColor: '#111111',
-                        borderWidth: 2.5,
-                        pointRadius: 0
-                    },
-                    { label: 'ZFW', data: [], backgroundColor: '#e5534b', pointRadius: 6 },
-                    { label: 'TOW', data: [], backgroundColor: '#d9822b', pointRadius: 6 },
-                    { label: 'LDW', data: [], backgroundColor: '#2da44e', pointRadius: 6 }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: {
-                        title: { display: true, text: cfg.chart_axes.x.label },
-                        min: cfg.chart_axes.x.min,
-                        max: cfg.chart_axes.x.max
-                    },
-                    y: {
-                        title: { display: true, text: cfg.chart_axes.y.label },
-                        min: cfg.chart_axes.y.min,
-                        max: cfg.chart_axes.y.max
-                    }
+        // Initialize Chart.js safely
+        let chart = null;
+        const canvas = container.querySelector('.wb-cg-canvas');
+        if (typeof window.Chart === 'function' && canvas) {
+            const ctx = canvas.getContext('2d');
+            const datasets = [
+                {
+                    label: 'Normal',
+                    data: env.normal,
+                    borderColor: '#0f172a',
+                    borderWidth: 2,
+                    fill: false,
+                    pointRadius: 0
                 }
-            }
-        });
-
-        function getDa40FuelMaxKg(ac) {
-            const tankLimits = (cfg.fuel_constants && cfg.fuel_constants.tank_limits_kg) || {};
-            const tankStr = String(ac.fuel_tank || '').toLowerCase();
-            if (tankStr.includes('long') || tankStr.includes('lr')) {
-                return Number(tankLimits['Long Range'] ?? 124);
-            }
-            return Number(tankLimits['Standard'] ?? 89);
-        }
-
-        function syncFuelWithAircraft(ac, applyDefaultFill = false) {
-            const tankLimits = (cfg.fuel_constants && cfg.fuel_constants.tank_limits_kg) || {};
-            const excludedTails = new Set(
-                ((cfg.fuel_constants && cfg.fuel_constants.excluded_auto_fill_tails) || [])
-                    .map(t => String(t).trim().toUpperCase())
-            );
-            const tailUpper = String(ac.tail_number || '').trim().toUpperCase();
-            const isExcluded = excludedTails.has(tailUpper);
-
-            if (type === 'da40') {
-                const maxKg = getDa40FuelMaxKg(ac);
-                if (fuelCarriedInput) {
-                    fuelCarriedInput.max = String(maxKg);
-                    if (applyDefaultFill && !isExcluded) {
-                        fuelCarriedInput.value = String(maxKg);
-                    }
-                }
-                fuelMaxBadge.textContent = isExcluded
-                    ? `Fuel Max: ${maxKg} kg (自訂保留)`
-                    : `Fuel Max: ${maxKg} kg`;
-            } else if (type === 'da42') {
-                const mainMax = Number(tankLimits.Main ?? 159);
-                const auxMax = Number(tankLimits.Aux ?? 84);
-                if (mainFuelInput) {
-                    mainFuelInput.max = String(mainMax);
-                    if (applyDefaultFill && !isExcluded) mainFuelInput.value = String(mainMax);
-                }
-                if (auxFuelInput) {
-                    auxFuelInput.max = String(auxMax);
-                    if (applyDefaultFill && !isExcluded) auxFuelInput.value = String(auxMax);
-                }
-                fuelMaxBadge.textContent = `Fuel Max: Main ${mainMax} / Aux ${auxMax} kg`;
-            }
-        }
-
-        function syncBaggageAndDeIceRows(ac) {
-            const tailUpper = String(ac.tail_number || '').trim().toUpperCase();
-            const overrides = (cfg.tail_overrides && cfg.tail_overrides[tailUpper]) || {};
-            const rules = cfg.baggage_rules || {};
-            const allowed = new Set(overrides.baggage_keys || rules[ac.baggage] || []);
-            const deIceEnabled = type === 'da42' && (overrides.de_ice_enabled ?? (tailUpper === 'B-89001'));
-
-            inputs.forEach(input => {
-                const key = input.dataset.key;
-                if (!BAGGAGE_KEYS.has(key)) return;
-                const enabled = key === 'de_ice' ? deIceEnabled : allowed.has(key);
-                input.disabled = !enabled;
-                if (!enabled) input.value = '0';
-                const row = input.closest('tr');
-                if (row) row.classList.toggle('apex-wb-row-disabled', !enabled);
-            });
-
-            if (deIceLInput && deIceLWrap) {
-                deIceLInput.disabled = !deIceEnabled;
-                deIceLWrap.style.display = deIceEnabled ? 'inline-flex' : 'none';
-                if (!deIceEnabled) deIceLInput.value = '';
-            }
-        }
-
-        function syncFrontSeats() {
-            if (frontManual) return;
-            const instW = parseFloat(instructorSelect.value);
-            const studW = parseFloat(studentInput.value);
-            const hasInst = !isNaN(instW);
-            const hasStud = !isNaN(studW) && studW >= 0 && studentInput.value !== '';
-
-            if (!hasInst && !hasStud) {
-                frontHint.textContent = '';
-                return;
-            }
-            const total = (hasInst ? instW : 0) + (hasStud ? studW : 0);
-            frontSeatInput.value = total.toFixed(1);
-            const parts = [];
-            if (hasInst) parts.push(`教官 ${instW.toFixed(1)}`);
-            if (hasStud) parts.push(`學生 ${studW.toFixed(1)}`);
-            frontHint.textContent = `Front: ${parts.join(' + ')} kg`;
-        }
-
-        function syncRearSeats() {
-            if (rearManual) return;
-            const obsW = parseFloat(observerInput.value);
-            if (isNaN(obsW) || observerInput.value === '') {
-                rearHint.textContent = '';
-                return;
-            }
-            rearSeatInput.value = obsW.toFixed(1);
-            rearHint.textContent = `Rear: Observer ${obsW.toFixed(1)} kg`;
-        }
-
-        function validateLimits(ac, totals) {
-            const limits = cfg.limits || {};
-            const single = Object.assign({}, limits.single_kg || {});
-            const massLim = Object.assign({}, limits.mass_kg || {});
-            const combined = limits.combined_kg || [];
-
-            const tailUpper = String(ac.tail_number || '').trim().toUpperCase();
-            const overrides = (cfg.tail_overrides && cfg.tail_overrides[tailUpper]) || {};
-            if (overrides.single_kg) Object.assign(single, overrides.single_kg);
-            if (overrides.mass_kg) Object.assign(massLim, overrides.mass_kg);
-
-            const warnings = [];
-            const valueMap = {};
-
-            inputs.forEach(input => {
-                const key = input.dataset.key;
-                const val = input.disabled ? 0 : (parseFloat(input.value) || 0);
-                valueMap[key] = val;
-
-                const maxSingle = single[key];
-                const exceeded = typeof maxSingle === 'number' && val > maxSingle;
-                input.classList.toggle('apex-wb-input-over', exceeded);
-                if (exceeded) {
-                    warnings.push(`${key} 超出上限 (${val.toFixed(1)} / ${maxSingle} kg)`);
-                }
-            });
-
-            if (type === 'da42' && deIceLInput && !deIceLInput.disabled) {
-                const maxL = Number(cfg.de_ice_fluid_max_liters ?? 30);
-                const curL = parseFloat(deIceLInput.value);
-                const overL = !isNaN(curL) && curL > maxL;
-                deIceLInput.classList.toggle('apex-wb-input-over', overL);
-                if (overL) {
-                    warnings.push(`De-Icing Fluid 容量超標 (${curL.toFixed(1)} / ${maxL} L)`);
-                }
-            }
-
-            if (type === 'da40' && fuelCarriedInput) {
-                const maxFuel = getDa40FuelMaxKg(ac);
-                const curFuel = parseFloat(fuelCarriedInput.value) || 0;
-                if (curFuel > maxFuel) {
-                    fuelCarriedInput.classList.add('apex-wb-input-over');
-                    warnings.push(`Fuel Carried 超出上限 (${curFuel.toFixed(1)} / ${maxFuel} kg)`);
-                }
-
-                const usedFuel = (parseFloat(taxiFuelInput?.value) || 0) + (parseFloat(tripFuelInput?.value) || 0);
-                if (usedFuel > curFuel) {
-                    [taxiFuelInput, tripFuelInput, fuelCarriedInput].forEach(el => {
-                        if (el) el.classList.add('apex-wb-input-over');
-                    });
-                    warnings.push(`燃油消耗超量：Taxi + Trip (${usedFuel.toFixed(2)} kg) > Fuel Carried (${curFuel.toFixed(2)} kg)`);
-                }
-            } else if (type === 'da42') {
-                const tankLimits = (cfg.fuel_constants && cfg.fuel_constants.tank_limits_kg) || {};
-                const mainMax = Number(tankLimits.Main ?? 159);
-                const auxMax = Number(tankLimits.Aux ?? 84);
-                const mainVal = parseFloat(mainFuelInput?.value) || 0;
-                const auxVal = parseFloat(auxFuelInput?.value) || 0;
-                if (mainVal > mainMax) {
-                    mainFuelInput.classList.add('apex-wb-input-over');
-                    warnings.push(`Main Fuel 超出上限 (${mainVal.toFixed(1)} / ${mainMax} kg)`);
-                }
-                if (auxVal > auxMax) {
-                    auxFuelInput.classList.add('apex-wb-input-over');
-                    warnings.push(`Aux Fuel 超出上限 (${auxVal.toFixed(1)} / ${auxMax} kg)`);
-                }
-
-                const carried = mainVal + auxVal;
-                const usedFuel =
-                    (parseFloat(taxiFuelInput?.value) || 0) +
-                    (parseFloat(tripMainInput?.value) || 0) +
-                    (parseFloat(tripAuxInput?.value) || 0);
-                if (usedFuel > carried) {
-                    [taxiFuelInput, tripMainInput, tripAuxInput, mainFuelInput, auxFuelInput].forEach(el => {
-                        if (el) el.classList.add('apex-wb-input-over');
-                    });
-                    warnings.push(`燃油消耗超量：Taxi + Trip (${usedFuel.toFixed(2)} kg) > Main + Aux (${carried.toFixed(2)} kg)`);
-                }
-            }
-
-            combined.forEach(rule => {
-                const sum = (rule.keys || []).reduce((acc, k) => acc + (valueMap[k] || 0), 0);
-                const exceeded = sum > rule.max_kg;
-                (rule.keys || []).forEach(k => {
-                    const el = container.querySelector(`.wb-input[data-key="${k}"]`);
-                    if (el) el.classList.toggle('apex-wb-input-over', exceeded);
+            ];
+            if (env.utility.length) {
+                datasets.push({
+                    label: 'Utility',
+                    data: env.utility,
+                    borderColor: '#64748b',
+                    borderDash: [5, 5],
+                    borderWidth: 1.5,
+                    fill: false,
+                    pointRadius: 0
                 });
-                if (exceeded) {
-                    warnings.push(`${rule.label} 合計超標 (${sum.toFixed(1)} / ${rule.max_kg} kg)`);
-                }
-            });
-
-            const maxZfw = mamEnabled ? (massLim.max_zfw_mam_42_659 || massLim.max_zfw_mam_40_574 || massLim.max_zfw) : massLim.max_zfw;
-            const maxTow = (type === 'da42' && tailUpper === 'B-89002')
-                ? 1999
-                : (mamEnabled ? (massLim.max_tow_mam_42_678 || massLim.max_tow_mam_40_662 || massLim.max_tow) : massLim.max_tow);
-            const maxLdw = (type === 'da42' && tailUpper === 'B-89002')
-                ? 1999
-                : (mamEnabled ? (massLim.max_ldw_mam_42_659 || massLim.max_ldw_mam_40_574 || massLim.max_ldw) : massLim.max_ldw);
-
-            if (maxZfw && totals.zfw > maxZfw) warnings.push(`ZFW 超標 (${totals.zfw.toFixed(1)} / ${maxZfw} kg)`);
-            if (maxTow && totals.tow > maxTow) warnings.push(`TOW 超標 (${totals.tow.toFixed(1)} / ${maxTow} kg)`);
-            if (maxLdw && totals.ldw > maxLdw) warnings.push(`LDW 超標 (${totals.ldw.toFixed(1)} / ${maxLdw} kg)`);
-
-            if (warnings.length) {
-                alertBox.innerHTML = `<strong>AFM Limit Warning:</strong> ${warnings.join(' | ')}`;
-                alertBox.style.display = 'block';
-            } else {
-                alertBox.innerHTML = '';
-                alertBox.style.display = 'none';
             }
-        }
-
-
-        // ============================================================
-        // DA40-NG Performance Module (da40_perf-v4.json)
-        // ============================================================
-        let da40PerfData = null;
-        let da40PerfLoading = false;
-
-        function perfLerp(a, b, t) {
-            return a + (b - a) * t;
-        }
-
-        function perfFindBracket(arr, x) {
-            if (!arr || !arr.length) return null;
-            if (x <= arr[0]) return { i0: 0, i1: 0, t: 0, clamped: x < arr[0] };
-            const last = arr.length - 1;
-            if (x >= arr[last]) return { i0: last, i1: last, t: 0, clamped: x > arr[last] };
-            for (let i = 0; i < last; i++) {
-                if (x >= arr[i] && x <= arr[i + 1]) {
-                    const span = arr[i + 1] - arr[i];
-                    return { i0: i, i1: i + 1, t: span === 0 ? 0 : (x - arr[i]) / span, clamped: false };
-                }
-            }
-            return { i0: last, i1: last, t: 0, clamped: true };
-        }
-
-        function perfInterp2D(table, paFt, oatC, field) {
-            const alts = table.entries.map(e => e.press_alt_ft);
-            const oats = table.oat_c_columns;
-            const aB = perfFindBracket(alts, paFt);
-            const oB = perfFindBracket(oats, oatC);
-            if (!aB || !oB) return { value: null, outOfLimits: true, clamped: false, reason: 'invalid_axes' };
-
-            const getVal = (ai, oi) => {
-                const entry = table.entries[ai];
-                const v = entry && entry[field] ? entry[field][String(oats[oi])] : null;
-                return typeof v === 'number' ? v : null;
-            };
-
-            const v00 = getVal(aB.i0, oB.i0);
-            const v01 = getVal(aB.i0, oB.i1);
-            const v10 = getVal(aB.i1, oB.i0);
-            const v11 = getVal(aB.i1, oB.i1);
-
-            if (v00 === null || v01 === null || v10 === null || v11 === null) {
-                return { value: null, outOfLimits: true, clamped: false, reason: 'afm_blank_cell' };
-            }
-
-            const v0 = perfLerp(v00, v01, oB.t);
-            const v1 = perfLerp(v10, v11, oB.t);
-            return {
-                value: perfLerp(v0, v1, aB.t),
-                outOfLimits: aB.clamped || oB.clamped,
-                clamped: aB.clamped || oB.clamped
-            };
-        }
-
-        function perfInterp3D(tablesByWeightKg, weightKg, paFt, oatC, field) {
-            const weights = Object.keys(tablesByWeightKg).map(Number).sort((a, b) => a - b);
-            const wB = perfFindBracket(weights, weightKg);
-            if (!wB) return { value: null, outOfLimits: true, clamped: false, reason: 'invalid_weight' };
-
-            const r0 = perfInterp2D(tablesByWeightKg[String(weights[wB.i0])], paFt, oatC, field);
-            if (wB.i0 === wB.i1) {
-                return { ...r0, outOfLimits: r0.outOfLimits || wB.clamped, clamped: r0.clamped || wB.clamped };
-            }
-            const r1 = perfInterp2D(tablesByWeightKg[String(weights[wB.i1])], paFt, oatC, field);
-            if (r0.value === null || r1.value === null) {
-                return { value: null, outOfLimits: true, clamped: false, reason: 'afm_blank_cell' };
-            }
-            return {
-                value: perfLerp(r0.value, r1.value, wB.t),
-                outOfLimits: r0.outOfLimits || r1.outOfLimits || wB.clamped,
-                clamped: r0.clamped || r1.clamped || wB.clamped
-            };
-        }
-
-        function perfHeadwind(rwyHdg, windDir, windSpd) {
-            if (!windSpd || isNaN(rwyHdg) || isNaN(windDir)) return 0;
-            const diffRad = ((windDir - rwyHdg) * Math.PI) / 180;
-            return windSpd * Math.cos(diffRad);
-        }
-
-        function ensureDa40PerfPanel() {
-            if (type !== 'da40') return null;
-            let panel = container.querySelector('.apex-wb-perf');
-            if (panel) return panel;
-
-            const anchor = container.querySelector('.apex-wb-vspeeds') || container.querySelector('.apex-wb-grid') || container;
-            panel = document.createElement('div');
-            panel.className = 'apex-wb-perf';
-            panel.style.cssText = 'margin-top:16px;padding:12px 14px;border:1px solid #d9dee7;border-radius:8px;background:#fafbfd;';
-            const addM = (cfg.fuel_constants && Number(cfg.fuel_constants.accelerate_stop_add_m)) || 70;
-            panel.innerHTML = `
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                    <div style="font-weight:700;font-size:14px;color:#1e293b;">DA40-NG Performance (AFM Rev. 4)</div>
-                    <span class="wb-perf-status" style="font-size:12px;color:#64748b;">載入效能表中...</span>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;font-size:12px;">
-                    <label style="display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" class="wb-perf-nofairing" checked> No Wheel Fairings</label>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                    <!-- Row 1: T/O Distance (with independent PA, OAT, RWY HDG, W. Dir, W. Spd, Slope, RWY Condition) -->
-                    <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-                            <span style="font-size:12px;font-weight:700;color:#334155;">T/O Distance (Ground | 50ft)</span>
-                            <span class="wb-perf-to" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
-                        </div>
-                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">
-                            <label>PA (ft) <input type="number" class="wb-to-pa" value="0" step="100" style="width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>OAT (°C) <input type="number" class="wb-to-oat" value="15" step="1" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>RWY HDG <input type="number" class="wb-to-rwy" value="040" step="10" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>W. Dir <input type="number" class="wb-to-wdir" value="040" step="10" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>W. Spd (kt) <input type="number" class="wb-to-wspd" value="10" min="0" step="1" style="width:52px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>Slope (%) <input type="number" class="wb-to-slope" value="0" step="0.1" style="width:54px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>RWY Cond.
-                                <select class="wb-to-cond" style="padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;">
-                                    <option value="paved_dry">Dry Paved</option>
-                                    <option value="grass_dry_5cm">Dry Grass (5cm)</option>
-                                    <option value="grass_dry_10cm">Dry Grass (5-10cm)</option>
-                                    <option value="grass_dry_25cm">Dry Grass (25cm)</option>
-                                    <option value="grass_wet">Wet Grass</option>
-                                    <option value="soft_ground">Soft Ground</option>
-                                </select>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Row 2: Init. CLB Rate (independent PA default 2000, OAT default 15) -->
-                    <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-                            <span style="font-size:12px;font-weight:700;color:#334155;">Init. CLB Rate (T/O)</span>
-                            <span class="wb-perf-icl" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
-                        </div>
-                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">
-                            <label>PA (ft) <input type="number" class="wb-icl-pa" value="2000" step="100" style="width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>OAT (°C) <input type="number" class="wb-icl-oat" value="15" step="1" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                        </div>
-                    </div>
-
-                    <!-- Row 3: CRZ CLB Rate (independent PA default 2000, OAT default 15) -->
-                    <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-                            <span style="font-size:12px;font-weight:700;color:#334155;">CRZ CLB Rate (UP)</span>
-                            <span class="wb-perf-ccl" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
-                        </div>
-                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">
-                            <label>PA (ft) <input type="number" class="wb-ccl-pa" value="2000" step="100" style="width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>OAT (°C) <input type="number" class="wb-ccl-oat" value="15" step="1" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                        </div>
-                    </div>
-
-                    <!-- Row 4: LDG Distance (with independent PA, OAT, RWY HDG, W. Dir, W. Spd, Slope, RWY Condition) -->
-                    <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-                            <span style="font-size:12px;font-weight:700;color:#334155;">LDG Distance (Ground | 50ft)</span>
-                            <span class="wb-perf-ldg" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
-                        </div>
-                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">
-                            <label>PA (ft) <input type="number" class="wb-ldg-pa" value="0" step="100" style="width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>OAT (°C) <input type="number" class="wb-ldg-oat" value="15" step="1" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>RWY HDG <input type="number" class="wb-ldg-rwy" value="040" step="10" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>W. Dir <input type="number" class="wb-ldg-wdir" value="040" step="10" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>W. Spd (kt) <input type="number" class="wb-ldg-wspd" value="10" min="0" step="1" style="width:52px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>Slope (%) <input type="number" class="wb-ldg-slope" value="0" step="0.1" style="width:54px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>RWY Cond.
-                                <select class="wb-ldg-cond" style="padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;">
-                                    <option value="paved_dry">Dry Paved</option>
-                                    <option value="paved_wet">Wet Paved</option>
-                                    <option value="grass_dry_5cm">Dry Grass (5cm)</option>
-                                    <option value="grass_dry_over_5cm">Dry Grass (&gt;5cm)</option>
-                                    <option value="grass_wet_or_soft">Wet Grass / Soft</option>
-                                </select>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Row 5: Acc-Stop (T/O + 70m + LDG) -->
-                    <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-                        <span style="font-size:12px;font-weight:700;color:#334155;">Acc-Stop (T/O + ${addM}m + LDG)</span>
-                        <span class="wb-perf-as" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
-                    </div>
-                </div>
-            `;
-            anchor.insertAdjacentElement('afterend', panel);
-
-            panel.querySelectorAll('input, select').forEach(el => {
-                el.addEventListener('input', calculate);
-                el.addEventListener('change', calculate);
-            });
-
-            if (!da40PerfData && !da40PerfLoading) {
-                da40PerfLoading = true;
-                let base = (window.APEX_WB_ASSETS_URL || '').replace(/\/$/, '');
-                if (!base) {
-                    const scripts = document.getElementsByTagName('script');
-                    for (let i = scripts.length - 1; i >= 0; i--) {
-                        const s = scripts[i].src || '';
-                        if (s.includes('wb.js') || s.includes('wb-v')) {
-                            base = s.replace(/\/[^/?#]+([?#].*)?$/, '');
-                            break;
-                        }
+            datasets.push(
+                { label: 'ZFW', data: [], backgroundColor: '#ef4444', pointRadius: 6 },
+                { label: 'TOW', data: [], backgroundColor: '#d97706', pointRadius: 6 },
+                { label: 'LDW', data: [], backgroundColor: '#16a34a', pointRadius: 6 }
+            );
+            chart = new window.Chart(ctx, {
+                type: 'scatter',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: 'CG (m)' }, min: env.limits.minCg - 0.05, max: env.limits.maxCg + 0.05 },
+                        y: { title: { display: true, text: 'Flight Mass (kg)' } }
                     }
                 }
-                const candidates = base
-                    ? [`${base}/da40_perf-v4.json`, `${base}/assets/da40_perf-v4.json`, 'da40_perf-v4.json']
-                    : ['assets/da40_perf-v4.json', 'da40_perf-v4.json'];
-                const tryFetch = (idx) => {
-                    if (idx >= candidates.length) return Promise.reject(new Error('da40_perf-v4.json not found'));
-                    return fetch(candidates[idx]).then(r => {
-                        if (!r.ok) return tryFetch(idx + 1);
-                        return r.json();
-                    }).catch(() => tryFetch(idx + 1));
-                };
-                tryFetch(0)
-                    .then(json => {
-                        da40PerfData = json;
-                        const st = panel.querySelector('.wb-perf-status');
-                        if (st) st.textContent = `AFM ${json.afm_doc || ''} ${json.afm_revision || ''}`.trim();
-                        calculate();
-                    })
-                    .catch(() => {
-                        const st = panel.querySelector('.wb-perf-status');
-                        if (st) {
-                            st.textContent = '找不到 assets/da40_perf-v4.json';
-                            st.style.color = '#b91c1c';
-                        }
-                    });
-            }
-            return panel;
-        }
-
-        function updateDa40Performance(towMass, ldwMass) {
-            if (type !== 'da40') return;
-            const panel = ensureDa40PerfPanel();
-            if (!panel || !da40PerfData) return;
-
-            const noFairing = !!panel.querySelector('.wb-perf-nofairing').checked;
-
-            // T/O independent inputs
-            const toPa = parseFloat(panel.querySelector('.wb-to-pa').value) || 0;
-            const toOatRaw = parseFloat(panel.querySelector('.wb-to-oat').value);
-            const toOat = isNaN(toOatRaw) ? 15 : toOatRaw;
-            const toRwy = parseFloat(panel.querySelector('.wb-to-rwy').value) || 0;
-            const toWdir = parseFloat(panel.querySelector('.wb-to-wdir').value) || 0;
-            const toWspd = parseFloat(panel.querySelector('.wb-to-wspd').value) || 0;
-            const toSlope = parseFloat(panel.querySelector('.wb-to-slope').value) || 0;
-            const toCond = panel.querySelector('.wb-to-cond').value || 'paved_dry';
-            const toHw = perfHeadwind(toRwy, toWdir, toWspd);
-
-            // Take-Off Distance (5.3.7)
-            const toTables = da40PerfData.takeoff_distances.tables_by_weight_kg;
-            const toGrR = perfInterp3D(toTables, towMass, toPa, toOat, 'ground_roll_m');
-            const toObR = perfInterp3D(toTables, towMass, toPa, toOat, 'obstacle_50ft_m');
-            const toEl = panel.querySelector('.wb-perf-to');
-            const asEl = panel.querySelector('.wb-perf-as');
-            const addM = (cfg.fuel_constants && Number(cfg.fuel_constants.accelerate_stop_add_m)) || 70;
-            let toGrAdj = null;
-            let toClamped = false;
-
-            if (toGrR.value === null || toObR.value === null) {
-                toEl.textContent = 'OUT OF AFM';
-                toEl.style.color = '#b91c1c';
-            } else {
-                const windF = toHw >= 0 ? Math.max(0.5, 1 - (toHw / 12) * 0.1) : 1 + (Math.abs(toHw) / 2) * 0.1;
-                const slopeF = toSlope > 0 ? 1 + toSlope * 0.15 : 1;
-                let grMult = 1;
-                let softMult = 1;
-                if (toCond === 'grass_dry_5cm') grMult = 1.10;
-                else if (toCond === 'grass_dry_10cm') grMult = 1.30;
-                else if (toCond === 'grass_dry_25cm') grMult = 1.45;
-                else if (toCond === 'grass_wet') grMult = 1.10 * 1.20;
-                else if (toCond === 'soft_ground') softMult = 1.50;
-
-                let gr = toGrR.value * windF * slopeF * grMult * softMult + (noFairing ? 20 : 0);
-                let ob = toObR.value * windF + (noFairing ? 30 : 0);
-                toGrAdj = gr;
-                toClamped = !!(toGrR.clamped || toObR.clamped);
-                const mark = toClamped ? ' *' : '';
-                toEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
-                toEl.style.color = mark ? '#b45309' : '#0f172a';
-            }
-
-            // Init. CLB Rate (5.3.8) - independent PA (default 2000) & OAT
-            const iclPaRaw = parseFloat(panel.querySelector('.wb-icl-pa').value);
-            const iclPa = isNaN(iclPaRaw) ? 2000 : iclPaRaw;
-            const iclOatRaw = parseFloat(panel.querySelector('.wb-icl-oat').value);
-            const iclOat = isNaN(iclOatRaw) ? 15 : iclOatRaw;
-            const iclR = perfInterp3D(da40PerfData.takeoff_climb.tables_by_weight_kg, towMass, iclPa, iclOat, 'roc_ft_min');
-            const iclEl = panel.querySelector('.wb-perf-icl');
-            if (iclR.value === null) {
-                iclEl.textContent = 'OUT OF AFM';
-                iclEl.style.color = '#b91c1c';
-            } else {
-                const mark = iclR.clamped ? ' *' : '';
-                const val = Math.round(iclR.value + (noFairing ? -20 : 0));
-                iclEl.textContent = `${val} fpm${mark}`;
-                iclEl.style.color = mark ? '#b45309' : '#0f172a';
-            }
-
-            // CRZ CLB Rate (5.3.9) - independent PA (default 2000) & OAT
-            const cclPaRaw = parseFloat(panel.querySelector('.wb-ccl-pa').value);
-            const cclPa = isNaN(cclPaRaw) ? 2000 : cclPaRaw;
-            const cclOatRaw = parseFloat(panel.querySelector('.wb-ccl-oat').value);
-            const cclOat = isNaN(cclOatRaw) ? 15 : cclOatRaw;
-            const cclR = perfInterp3D(da40PerfData.cruise_climb.tables_by_weight_kg, towMass, cclPa, cclOat, 'roc_ft_min');
-            const cclEl = panel.querySelector('.wb-perf-ccl');
-            if (cclR.value === null) {
-                cclEl.textContent = 'OUT OF AFM';
-                cclEl.style.color = '#b91c1c';
-            } else {
-                const mark = cclR.clamped ? ' *' : '';
-                const val = Math.round(cclR.value + (noFairing ? -40 : 0));
-                cclEl.textContent = `${val} fpm${mark}`;
-                cclEl.style.color = mark ? '#b45309' : '#0f172a';
-            }
-
-            // LDG independent inputs
-            const ldgPa = parseFloat(panel.querySelector('.wb-ldg-pa').value) || 0;
-            const ldgOatRaw = parseFloat(panel.querySelector('.wb-ldg-oat').value);
-            const ldgOat = isNaN(ldgOatRaw) ? 15 : ldgOatRaw;
-            const ldgRwy = parseFloat(panel.querySelector('.wb-ldg-rwy').value) || 0;
-            const ldgWdir = parseFloat(panel.querySelector('.wb-ldg-wdir').value) || 0;
-            const ldgWspd = parseFloat(panel.querySelector('.wb-ldg-wspd').value) || 0;
-            const ldgSlope = parseFloat(panel.querySelector('.wb-ldg-slope').value) || 0;
-            const ldgCond = panel.querySelector('.wb-ldg-cond').value || 'paved_dry';
-            const ldgHw = perfHeadwind(ldgRwy, ldgWdir, ldgWspd);
-
-            // Landing Distance (5.3.12)
-            const ldgTables = da40PerfData.landing_distances.tables_by_weight_kg;
-            const ldgGrR = perfInterp3D(ldgTables, ldwMass, ldgPa, ldgOat, 'ground_roll_m');
-            const ldgObR = perfInterp3D(ldgTables, ldwMass, ldgPa, ldgOat, 'obstacle_50ft_m');
-            const ldgEl = panel.querySelector('.wb-perf-ldg');
-            if (ldgGrR.value === null || ldgObR.value === null) {
-                ldgEl.textContent = 'OUT OF AFM';
-                ldgEl.style.color = '#b91c1c';
-            } else {
-                const windF = ldgHw >= 0 ? Math.max(0.5, 1 - (ldgHw / 20) * 0.1) : 1 + (Math.abs(ldgHw) / 3) * 0.1;
-                const wetF = ldgCond === 'paved_wet' ? 1.15 : 1;
-                let grCondF = 1;
-                if (ldgCond === 'grass_dry_5cm') grCondF = 1.30;
-                else if (ldgCond === 'grass_dry_over_5cm') grCondF = 1.45;
-                else if (ldgCond === 'grass_wet_or_soft') grCondF = 1.15;
-                const slopeF = ldgSlope < 0 ? 1 + Math.abs(ldgSlope) * 0.1 : 1;
-                const gr = ldgGrR.value * windF * wetF * grCondF * slopeF;
-                const ob = ldgObR.value * windF * wetF;
-                const ldgClamped = !!(ldgGrR.clamped || ldgObR.clamped);
-                const mark = ldgClamped ? ' *' : '';
-                ldgEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
-                ldgEl.style.color = mark ? '#b45309' : '#0f172a';
-
-                if (toGrAdj === null) {
-                    asEl.textContent = 'OUT OF AFM';
-                    asEl.style.color = '#b91c1c';
-                } else {
-                    const accStop = toGrAdj + addM + gr;
-                    const asMark = (toClamped || ldgClamped) ? ' *' : '';
-                    asEl.textContent = `${Math.ceil(accStop)} m${asMark}`;
-                    asEl.style.color = asMark ? '#b45309' : '#0f172a';
-                }
-            }
-            if (ldgGrR.value === null || ldgObR.value === null) {
-                asEl.textContent = 'OUT OF AFM';
-                asEl.style.color = '#b91c1c';
-            }
-        }
-
-        function calculate() {
-            const ac = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
-            container.querySelector('.wb-fuel-tank').textContent = `Fuel Tank: ${ac.fuel_tank}`;
-            container.querySelector('.wb-baggage-cfg').textContent = `Baggage: ${ac.baggage}`;
-            container.querySelector('.wb-modes').textContent = `Mode-S: ${ac.mode_s}`;
-            const eqBadge = container.querySelector('.wb-equipment');
-            if (eqBadge) {
-                let eqList = [];
-                if (Array.isArray(ac.equipment) && ac.equipment.length) {
-                    eqList = ac.equipment.map(item => String(item).trim()).filter(Boolean);
-                } else if (typeof ac.equipment === 'string' && ac.equipment.trim()) {
-                    eqList = ac.equipment.split(',').map(s => s.trim()).filter(Boolean);
-                } else {
-                    const tailKey = String(ac.tail_number || '').trim().toUpperCase();
-                    if (type === 'da42') {
-                        if (ac.de_icing || tailKey === 'B-89001') eqList.push('De-Icing Fluid');
-                        if (ac.baggage) eqList.push(`Baggage: ${ac.baggage}`);
-                        if (ac.fuel_tank) eqList.push(`Tank: ${ac.fuel_tank}`);
-                        if (ac.mode_s) eqList.push(`Mode-S: ${ac.mode_s}`);
-                    } else {
-                        if (ac.fuel_tank) eqList.push(`Tank: ${ac.fuel_tank}`);
-                        if (ac.baggage) eqList.push(`Baggage: ${ac.baggage}`);
-                        if (ac.mode_s) eqList.push(`Mode-S: ${ac.mode_s}`);
-                    }
-                }
-                eqBadge.textContent = `Equipment: ${eqList.length ? eqList.join(' / ') : '-'}`;
-            }
-
-            syncFuelWithAircraft(ac, false);
-            syncBaggageAndDeIceRows(ac);
-
-            container.querySelector('.wb-empty-mass').textContent = ac.mass_kg.toFixed(1);
-            container.querySelector('.wb-empty-arm').textContent = ac.lever_arm_m.toFixed(5);
-            container.querySelector('.wb-empty-moment').textContent = ac.moment_kg_m.toFixed(3);
-
-            let zfwMass = ac.mass_kg;
-            let zfwMoment = ac.moment_kg_m;
-            let fuelMass = 0, fuelMoment = 0;
-            let tripMass = 0, tripMoment = 0;
-
-            inputs.forEach(input => {
-                const raw = input.disabled ? 0 : (parseFloat(input.value) || 0);
-                const sign = parseFloat(input.dataset.sign) || 1;
-                const arm = parseFloat(input.dataset.arm) || 0;
-                const mass = raw * sign;
-                const moment = mass * arm;
-
-                const momentCell = container.querySelector(`.wb-moment[data-for="${input.dataset.key}"]`);
-                if (momentCell) momentCell.textContent = moment.toFixed(3);
-
-                if (input.dataset.group === 'payload') {
-                    zfwMass += mass;
-                    zfwMoment += moment;
-                } else if (input.dataset.group === 'fuel') {
-                    fuelMass += mass;
-                    fuelMoment += moment;
-                } else if (input.dataset.group === 'trip') {
-                    tripMass += mass;
-                    tripMoment += moment;
-                }
             });
+        }
 
-            const towMass = zfwMass + fuelMass;
-            const towMoment = zfwMoment + fuelMoment;
+        function syncFrontSeatsFromCrew() {
+            const instKg = parseNum(instSelect?.value, 0);
+            const stuKg = parseNum(studentInput?.value, 0);
+            const obsKg = parseNum(observerInput?.value, 0);
+            const frontInput = container.querySelector('.wb-input[data-key="front_seats"]');
+            const rearInput = container.querySelector('.wb-input[data-key="rear_seats"]');
+            if (frontInput && (instKg > 0 || stuKg > 0)) {
+                frontInput.value = (instKg + stuKg).toFixed(1);
+            }
+            if (rearInput && obsKg > 0) {
+                rearInput.value = obsKg.toFixed(1);
+            }
+        }
+
+        function applyAircraftMeta() {
+            const selectedTail = tailSelect?.value;
+            const ac = aircraftList.find(a => a.tail_number === selectedTail) || aircraftList[0] || {
+                tail_number: type === 'da42' ? 'B-89001' : 'B-88001',
+                mass_kg: type === 'da42' ? 1380 : 884,
+                lever_arm_m: 2.40,
+                fuel_tank: 'Standard',
+                baggage: 'Standard',
+                mode_s: '-',
+                equipment: '-',
+                weighing_date: '-'
+            };
+
+            const fuelMax = ac.fuel_tank === 'Long Range' ? 124 : (type === 'da42' ? 280 : 98);
+            container.querySelector('.wb-badge-tank').textContent = `Fuel Tank: ${ac.fuel_tank || '-'}`;
+            container.querySelector('.wb-badge-fuelmax').textContent = `Fuel Max: ${fuelMax} kg`;
+            container.querySelector('.wb-badge-bag').textContent = `Baggage: ${ac.baggage || '-'}`;
+            container.querySelector('.wb-badge-modes').textContent = `Mode-S: ${ac.mode_s || '-'}`;
+            container.querySelector('.wb-badge-eq').textContent = `Equipment: ${ac.equipment || '-'}`;
+            container.querySelector('.wb-badge-weighing').textContent = ac.weighing_date ? `Weighed: ${ac.weighing_date}` : '';
+
+            const fuelInput = container.querySelector('.wb-input[data-key="fuel_carried"]');
+            if (fuelInput) {
+                fuelInput.max = String(fuelMax);
+                if (parseNum(fuelInput.value, 0) > fuelMax) {
+                    fuelInput.value = String(fuelMax);
+                }
+            }
+
+            recalculate(ac);
+        }
+
+        function recalculate(acOverride) {
+            const selectedTail = tailSelect?.value;
+            const ac = acOverride || aircraftList.find(a => a.tail_number === selectedTail) || {
+                mass_kg: type === 'da42' ? 1380 : 884,
+                lever_arm_m: 2.40
+            };
+
+            const emptyMass = parseNum(ac.mass_kg, 0);
+            const emptyArm = parseNum(ac.lever_arm_m, 2.40);
+            const emptyMoment = emptyMass * emptyArm;
+
+            container.querySelector('.wb-empty-mass').textContent = emptyMass.toFixed(1);
+            container.querySelector('.wb-empty-arm').textContent = emptyArm.toFixed(5);
+            container.querySelector('.wb-empty-moment').textContent = emptyMoment.toFixed(3);
+
+            let payloadMass = 0, payloadMom = 0;
+            let fuelNetMass = 0, fuelNetMom = 0;
+            let tripMass = 0, tripMom = 0;
+            const warnings = [];
+
+            for (const input of inputs) {
+                const group = input.dataset.group;
+                const key = input.dataset.key;
+                const arm = parseNum(input.dataset.arm, 0);
+                const sign = parseNum(input.dataset.sign, 1);
+                const maxVal = parseNum(input.max, Infinity);
+                const val = Math.max(0, parseNum(input.value, 0));
+                const signedMass = val * sign;
+                const moment = signedMass * arm;
+
+                const over = val > maxVal;
+                input.classList.toggle('apex-wb-input-over', over);
+                if (over) warnings.push(`${key} exceeds max (${maxVal} kg).`);
+
+                const momCell = container.querySelector(`.wb-moment[data-for="${key}"]`);
+                if (momCell) momCell.textContent = moment.toFixed(3);
+
+                if (group === 'payload') {
+                    payloadMass += signedMass;
+                    payloadMom += moment;
+                } else if (group === 'fuel') {
+                    fuelNetMass += signedMass;
+                    fuelNetMom += moment;
+                } else if (group === 'trip') {
+                    tripMass += signedMass; // negative
+                    tripMom += moment;
+                }
+            }
+
+            const zfwMass = emptyMass + payloadMass;
+            const zfwMom = emptyMoment + payloadMom;
+            const zfwCg = zfwMass > 0 ? zfwMom / zfwMass : 0;
+
+            const towMass = zfwMass + fuelNetMass;
+            const towMom = zfwMom + fuelNetMom;
+            const towCg = towMass > 0 ? towMom / towMass : 0;
+
             const ldwMass = towMass + tripMass;
-            const ldwMoment = towMoment + tripMoment;
-
-            const zfwCg = zfwMass ? zfwMoment / zfwMass : 0;
-            const towCg = towMass ? towMoment / towMass : 0;
-            const ldwCg = ldwMass ? ldwMoment / ldwMass : 0;
+            const ldwMom = towMom + tripMom;
+            const ldwCg = ldwMass > 0 ? ldwMom / ldwMass : 0;
 
             container.querySelector('.wb-zfw-mass').textContent = zfwMass.toFixed(2);
             container.querySelector('.wb-zfw-cg').textContent = zfwCg.toFixed(3);
-            container.querySelector('.wb-zfw-moment').textContent = zfwMoment.toFixed(3);
+            container.querySelector('.wb-zfw-mom').textContent = zfwMom.toFixed(3);
 
             container.querySelector('.wb-tow-mass').textContent = towMass.toFixed(2);
             container.querySelector('.wb-tow-cg').textContent = towCg.toFixed(3);
-            container.querySelector('.wb-tow-moment').textContent = towMoment.toFixed(3);
+            container.querySelector('.wb-tow-mom').textContent = towMom.toFixed(3);
 
             container.querySelector('.wb-ldw-mass').textContent = ldwMass.toFixed(2);
             container.querySelector('.wb-ldw-cg').textContent = ldwCg.toFixed(3);
-            container.querySelector('.wb-ldw-moment').textContent = ldwMoment.toFixed(3);
+            container.querySelector('.wb-ldw-mom').textContent = ldwMom.toFixed(3);
 
-            chart.data.datasets[1].data = [{ x: zfwCg, y: zfwMass }];
-            chart.data.datasets[2].data = [{ x: towCg, y: towMass }];
-            chart.data.datasets[3].data = [{ x: ldwCg, y: ldwMass }];
-            chart.update();
+            if (zfwMass > env.limits.maxZfw) warnings.push(`ZFW (${zfwMass.toFixed(1)} kg) exceeds limit (${env.limits.maxZfw} kg).`);
+            if (towMass > env.limits.maxTow) warnings.push(`TOW (${towMass.toFixed(1)} kg) exceeds limit (${env.limits.maxTow} kg).`);
+            if (ldwMass > env.limits.maxLdw) warnings.push(`LDW (${ldwMass.toFixed(1)} kg) exceeds limit (${env.limits.maxLdw} kg).`);
 
-            updateVspeeds(container, type, cfg, ac, towMass, ldwMass, false);
-            updateDa40Performance(towMass, ldwMass);
-            validateLimits(ac, { zfw: zfwMass, tow: towMass, ldw: ldwMass });
-        }
-
-        if (deIceLInput && deIceKgInput) {
-            deIceLInput.addEventListener('input', () => {
-                const factor = Number(cfg.de_ice_fluid_density_kg_per_l ?? 1.1);
-                const liters = parseFloat(deIceLInput.value);
-                if (isNaN(liters) || deIceLInput.value === '') {
-                    return;
-                }
-                deIceKgInput.value = (liters * factor).toFixed(2);
-                calculate();
-            });
-        }
-
-        tailSelect.addEventListener('change', () => {
-            const ac = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
-            syncFuelWithAircraft(ac, true);
-            calculate();
-        });
-
-        instructorSelect.addEventListener('change', () => {
-            frontManual = false;
-            syncFrontSeats();
-            calculate();
-        });
-
-        studentInput.addEventListener('input', () => {
-            frontManual = false;
-            syncFrontSeats();
-            calculate();
-        });
-
-        observerInput.addEventListener('input', () => {
-            rearManual = false;
-            syncRearSeats();
-            calculate();
-        });
-
-        frontSeatInput.addEventListener('input', () => {
-            frontManual = true;
-            frontHint.textContent = 'Front: 手動修改';
-            calculate();
-        });
-
-        rearSeatInput.addEventListener('input', () => {
-            rearManual = true;
-            rearHint.textContent = 'Rear: 手動修改';
-            calculate();
-        });
-
-        inputs.forEach(input => {
-            if (input !== frontSeatInput && input !== rearSeatInput) {
-                input.addEventListener('input', calculate);
+            if (warnings.length) {
+                alertsEl.style.display = 'block';
+                alertsEl.innerHTML = warnings.map(w => `<div>• ${w}</div>`).join('');
+            } else {
+                alertsEl.style.display = 'none';
+                alertsEl.innerHTML = '';
             }
-        });
 
-        const initialAc = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
-        syncFuelWithAircraft(initialAc, false);
-        calculate();
-    });
-});
+            if (chart) {
+                const baseIdx = env.utility.length ? 2 : 1;
+                chart.data.datasets[baseIdx].data = [{ x: zfwCg, y: zfwMass }];
+                chart.data.datasets[baseIdx + 1].data = [{ x: towCg, y: towMass }];
+                chart.data.datasets[baseIdx + 2].data = [{ x: ldwCg, y: ldwMass }];
+                chart.update('none');
+            }
+
+            // V-Speeds
+            const vspeeds = computeVSpeeds(type, towMass, ldwMass);
+            const vsGrid = container.querySelector('.wb-vspeeds-grid');
+            if (vsGrid) {
+                vsGrid.innerHTML = vspeeds.map(v => `
+                    <div class="apex-wb-vspeed-item">
+                        <div>
+                            <div class="apex-wb-vspeed-label">${v.label}</div>
+                            <div class="apex-wb-vspeed-sub">${v.sub}</div>
+                        </div>
+                        <div class="apex-wb-vspeed-value">${v.val}</div>
+                    </div>
+                `).join('');
+            }
+
+            // Performance
+            const pa = parseNum(container.querySelector('.wb-to-pa')?.value, 0);
+            const oat = parseNum(container.querySelector('.wb-to-oat')?.value, 15);
+            const ws = parseNum(container.querySelector('.wb-to-ws')?.value, 10);
+            const slope = parseNum(container.querySelector('.wb-to-slope')?.value, 0);
+            const perf = computePerformance(towMass, pa, oat, ws, slope);
+
+            container.querySelector('.wb-perf-to').textContent = `${perf.toGround} | ${perf.to50} m`;
+            container.querySelector('.wb-perf-ldg').textContent = `${perf.ldgGround} | ${perf.ldg50} m`;
+            container.querySelector('.wb-perf-clb').textContent = `${perf.initClb} fpm`;
+            container.querySelector('.wb-perf-acc').textContent = `${perf.accStop} m`;
+        }
+
+        tailSelect?.addEventListener('change', applyAircraftMeta);
+        instSelect?.addEventListener('change', () => {
+            syncFrontSeatsFromCrew();
+            recalculate();
+        });
+        studentInput?.addEventListener('input', () => {
+            syncFrontSeatsFromCrew();
+            recalculate();
+        });
+        observerInput?.addEventListener('input', () => {
+            syncFrontSeatsFromCrew();
+            recalculate();
+        });
+        inputs.forEach(inp => inp.addEventListener('input', () => recalculate()));
+        container.querySelectorAll('.wb-to-pa, .wb-to-oat, .wb-to-ws, .wb-to-slope, .wb-ldg-pa, .wb-ldg-oat, .wb-ldg-ws')
+            .forEach(inp => inp.addEventListener('input', () => recalculate()));
+
+        exportBtn?.addEventListener('click', () => window.print());
+
+        applyAircraftMeta();
+    }
+
+    async function init() {
+        const containers = Array.from(document.querySelectorAll('.apex-wb-container'));
+        if (!containers.length) return;
+
+        const baseUrl = getAssetsBaseUrl();
+        const cfg = window.APEX_WB_DATA || {};
+
+        const [da40Fleet, da42Fleet, instructors] = await Promise.all([
+            fetchJsonSafe(cfg.da40FleetUrl || `${baseUrl}da40_fleet.json`, { aircraft: [] }),
+            fetchJsonSafe(cfg.da42FleetUrl || `${baseUrl}da42_fleet.json`, { aircraft: [] }),
+            fetchJsonSafe(cfg.instructorsUrl || `${baseUrl}flight_instructors.json`, [])
+        ]);
+
+        const dataStore = {
+            da40Fleet,
+            da42Fleet,
+            instructors: Array.isArray(instructors) ? instructors : (instructors?.instructors || [])
+        };
+
+        for (const container of containers) {
+            renderContainer(container, dataStore);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
