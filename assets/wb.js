@@ -1066,17 +1066,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         return instructors;
     }
 
-    function buildInstructorOptions(list) {
-        return `<option value="">-- 教官 --</option>` +
-            list.map(ins => {
-                const tags = [];
-                if (ins.da42?.instruct) tags.push('INS');
-                if (ins.da42?.check_stage) tags.push('CHK');
-                if (ins.da42?.check_caa) tags.push('CAA');
-                const tagText = tags.length ? ` [${tags.join('/')}]` : '';
-                return `<option value="${ins.weight_kg}">${ins.english_name} (${ins.chinese_name}) ${ins.weight_kg}kg${tagText}</option>`;
-            }).join('');
-    }
+	function buildInstructorOptions(instructors, type = 'da40') {
+		const list = Array.isArray(instructors) ? instructors : [];
+		const options = ['<option value="">-- 教官 --</option>'];
+		for (const ins of list) {
+			if (!ins || typeof ins !== 'object') continue;
+			const qual = type === 'da42' ? (ins.da42 || {}) : (ins.da40 || {});
+			const tags = [];
+
+			if (type === 'da42') {
+				if (qual.check_stage || qual.chk) tags.push('CHK');
+				if (qual.check_caa || qual.caa) tags.push('CAA');
+			} else {
+				if (qual.check_vfr || qual.check_ir || qual.check_stage || qual.chk) tags.push('CHK');
+				if (qual.caa || qual.check_caa) tags.push('CAA');
+			}
+
+			const tagText = tags.length ? ` [${tags.join('/')}]` : '';
+			const en = ins.english_name || ins.name || '';
+			const zh = ins.chinese_name ? ` (${ins.chinese_name})` : '';
+			const kg = parseNum(ins.weight_kg, 0);
+			options.push(`<option value="${kg}">${en}${zh} ${kg}kg${tagText}</option>`);
+		}
+		return options.join('');
+	}
 
     function interpLinear(table, mass, extrapolate = false) {
         if (!Array.isArray(table) || table.length === 0) return 0;
