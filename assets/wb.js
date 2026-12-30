@@ -2219,7 +2219,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const show = (name, text, color) => {
                 const el = q(`.wb42-out-${name}`);
                 el.textContent = text;
-                el.style.color = color || '#0f172a';
+                el.style.color = color || '';
             };
             const tail = String(ac.tail_number || '').trim().toUpperCase();
             if (DA42_PERF_FILES[tail]) da42LoadData(tail);
