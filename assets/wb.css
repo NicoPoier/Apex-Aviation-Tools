@@ -332,40 +332,45 @@ html, body {
     height: auto !important;
 }
 
-/* 平板與窄視窗 (≤ 960px)：表格與 CG 圖改上下單欄 */
+/* 平板與窄視窗 (≤ 960px)：防止 Grid 子元素被表格撐開 */
 @media (max-width: 960px) {
     .apex-wb-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .apex-wb-chart-box {
-        height: 360px;
+    .apex-wb-grid > div {
+        min-width: 0;
+        max-width: 100%;
     }
 }
 
-/* 手機直式 (≤ 680px)：啟用表格橫向滑動、單欄 V-Speeds 與觸控放大 */
+/* 手機直式 (≤ 680px)：讓表格寬度鎖在視窗內並啟用橫向滑動 */
 @media (max-width: 680px) {
-    .apex-wb-container {
-        padding: 12px;
+    .apex-wb-container,
+    .wb-card,
+    main,
+    .page-wrap {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
     }
 
-    .apex-wb-header {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
+    .apex-wb-table {
+        display: block;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
     }
 
-    .apex-wb-header label {
-        justify-content: space-between;
+    .apex-wb-table thead,
+    .apex-wb-table tbody {
+        display: table;
+        width: 500px;
+        min-width: 500px;
     }
-
-    .apex-wb-header select,
-    .apex-wb-weight-input,
-    .apex-wb-btn-export {
-        min-height: 40px;
-        font-size: 16px;
-    }
-
+}
     /* 關鍵：強制表格可左右滑動並維持四欄可讀寬度 */
     .apex-wb-table {
         display: block;
