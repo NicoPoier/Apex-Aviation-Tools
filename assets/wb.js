@@ -2450,40 +2450,58 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             const perfPanel = container.querySelector('.apex-wb-perf');
-            if (perfPanel) {
-                perfPanel.style.background = isDark ? '#0f172a' : '#fafbfd';
-                perfPanel.style.borderColor = isDark ? '#334155' : '#d9dee7';
-                perfPanel.style.color = textColor;
+			if (perfPanel) {
+				if (isDark) {
+					perfPanel.style.background = '#0f172a';
+					perfPanel.style.borderColor = '#334155';
+					perfPanel.style.color = textColor;
+				} else {
+					perfPanel.style.removeProperty('background');
+					perfPanel.style.removeProperty('border-color');
+					perfPanel.style.removeProperty('color');
+				}
 
-                perfPanel.querySelectorAll('div').forEach((el) => {
-					const bg = el.style.backgroundColor || el.style.background;
-					if (bg === 'rgb(255, 255, 255)' || bg === '#fff' || bg === '#ffffff' || isDark) {
-						el.style.backgroundColor = isDark ? '#1e293b' : '#ffffff';
-						el.style.borderColor = isDark ? '#334155' : '#e2e8f0';
-					}
-				});
-                perfPanel.querySelectorAll('label, span').forEach((el) => {
-                    if (
-                        el.classList.contains('wb42-out-oei0') ||
-                        el.classList.contains('wb42-out-oei1') ||
-                        el.classList.contains('wb42-out-oei2')
-                    ) {
-                        return;
-                    }
-                    if (isDark) {
-						el.style.color = '#e2e8f0';
-					} else {
-						el.style.removeProperty('color');
-					}
-                });
-                perfPanel.querySelectorAll('input, select').forEach((ctrl) => {
-                    if (ctrl.type === 'checkbox') return;
-                    ctrl.style.backgroundColor = isDark ? '#0b1220' : '#ffffff';
-                    ctrl.style.color = textColor;
-                    ctrl.style.borderColor = isDark ? '#475569' : '#cbd5e1';
-                });
-            }
-        }
+				perfPanel.querySelectorAll('div').forEach((el) => {
+					if (isDark) {
+						const bg = el.style.backgroundColor || el.style.background;
+						if (bg === 'rgb(255, 255, 255)' || bg === '#fff' || bg === '#ffffff') {
+							el.style.backgroundColor = '#1e293b';
+							el.style.borderColor = '#334155';
+						}
+				} else {
+					el.style.removeProperty('background-color');
+					el.style.removeProperty('border-color');
+				}
+			});
+
+			perfPanel.querySelectorAll('label, span').forEach((el) => {
+				if (
+					el.classList.contains('wb42-out-oei0') ||
+					el.classList.contains('wb42-out-oei1') ||
+					el.classList.contains('wb42-out-oei2')
+				) {
+					return; // 保留 LOW CLIMB / OUT OF AFM 行內警示色
+				}
+				if (isDark) {
+					el.style.color = '#e2e8f0';
+				} else {
+					el.style.removeProperty('color');
+				}
+			});
+
+			perfPanel.querySelectorAll('input, select').forEach((ctrl) => {
+				if (ctrl.type === 'checkbox') return;
+				if (isDark) {
+					ctrl.style.backgroundColor = '#0b1220';
+					ctrl.style.color = textColor;
+					ctrl.style.borderColor = '#475569';
+				} else {
+					ctrl.style.removeProperty('background-color');
+					ctrl.style.removeProperty('color');
+					ctrl.style.removeProperty('border-color');
+				}
+			});
+		}
 
         const origCalculate = calculate;
         calculate = function () {
@@ -2493,6 +2511,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         window.addEventListener('apex-theme-change', applyChartTheme);
 
+		window.addEventListener('beforeprint', () => {
+            const perfPanel = container.querySelector('.apex-wb-perf');
+            if (!perfPanel) return;
+            perfPanel.querySelectorAll('div, label, span, input, select').forEach((el) => {
+                if (el.type === 'checkbox') return;
+                el.style.removeProperty('background');
+                el.style.removeProperty('background-color');
+                el.style.removeProperty('border-color');
+                el.style.removeProperty('color');
+            });
+        });
+
+        window.addEventListener('afterprint', applyChartTheme);
         inputs.forEach(input => {
             if (input !== frontSeatInput && input !== rearSeatInput) {
                 input.addEventListener('input', calculate);
