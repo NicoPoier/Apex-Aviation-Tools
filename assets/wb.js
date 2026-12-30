@@ -2524,7 +2524,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         window.addEventListener('afterprint', applyChartTheme);
-        inputs.forEach(input => {
+        
+		inputs.forEach(input => {
             if (input !== frontSeatInput && input !== rearSeatInput) {
                 input.addEventListener('input', calculate);
             }
@@ -2533,5 +2534,4 @@ document.addEventListener('DOMContentLoaded', async () => {
         const initialAc = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
         syncFuelWithAircraft(initialAc, false);
         calculate();
-    })
 });
