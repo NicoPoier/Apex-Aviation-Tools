@@ -370,7 +370,7 @@ html, body {
         width: 500px;
         min-width: 500px;
     }
-}
+	
     /* 關鍵：強制表格可左右滑動並維持四欄可讀寬度 */
     .apex-wb-table {
         display: block;
