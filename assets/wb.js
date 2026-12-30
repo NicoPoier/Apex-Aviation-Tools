@@ -1321,7 +1321,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const eligibleInstructors = getEligibleInstructors(type, fleetData.instructors);
         const fleetOptions = fleet.map((ac, idx) => `<option value="${idx}">${ac.tail_number}</option>`).join('');
-        const instructorOptions = buildInstructorOptions(eligibleInstructors,type);
+        const instructorOptions = buildInstructorOptions(eligibleInstructors, type);
         const isDa42 = type === 'da42';
 
         container.innerHTML = `
