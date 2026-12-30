@@ -321,3 +321,84 @@
         page-break-inside: avoid;
     }
 }
+/* === Responsive Design (Tablet & Mobile) === */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* 讓外層容器跟隨視窗寬度動態縮放 */
+.apex-wb-container,
+main,
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* CG Chart 畫布自適應 */
+.apex-wb-container canvas {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+/* 平板與小視窗 (≤ 992px)：左右雙欄改為上下單欄 */
+@media (max-width: 992px) {
+  .apex-wb-container .wb-grid,
+  .apex-wb-container .wb-layout,
+  .apex-wb-container .wb-main {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px;
+  }
+
+  .apex-wb-container .wb-chart-box,
+  .apex-wb-container .wb-table-box {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* 手機直式 (≤ 640px)：表單、導覽列、表格與按鈕最佳化 */
+@media (max-width: 640px) {
+  /* 頂部控制列（Tail Number / 教官 / 學生 / Observer）改為換行排版 */
+  .apex-wb-container .wb-header,
+  .apex-wb-container .wb-controls,
+  .apex-wb-container .wb-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  /* 表格允許左右滑動，避免擠壓變形 */
+  .apex-wb-container table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+  }
+
+  /* 輸入框與下拉選單放大，方便手機點擊且避免 iOS 自動放大 */
+  .apex-wb-container input[type="number"],
+  .apex-wb-container input[type="text"],
+  .apex-wb-container select,
+  .apex-wb-container button {
+    font-size: 16px !important;
+    min-height: 40px;
+  }
+
+  /* V-Speeds 與 Performance 卡片改為單欄 */
+  .apex-wb-container .vspeeds-grid,
+  .apex-wb-container .perf-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
