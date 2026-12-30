@@ -2178,9 +2178,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div style="display:flex;flex-direction:column;gap:8px;">
                     ${row('T/O Distance (Ground | 50ft)', 'wb42-out-to', sel('wb42-to-flaps', 'Flaps', [['UP', 'UP (Normal)'], ['APP', 'APP (Short field)']]) + runway('to'))}
                     ${row('All Engines Climb', 'wb42-out-aeo', sel('wb42-aeo-flaps', 'Flaps', [['UP', 'UP'], ['APP', 'APP']]) + air('aeo'))}
-                    ${row('1 Engine Inop. Climb (Flaps UP)', 'wb42-out-oei', air('oei'))}
+                    ${row('1 Engine Inop. Climb (Flaps UP)', 'wb42-out-oei', ['1000', '5000', '8000'].map((alt, i) => `<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">`
+                        + num(`wb42-oei${i}-pa`, 'PA (ft)', alt, 100) + num(`wb42-oei${i}-oat`, 'OAT (°C)', 15, 1)
+                        + `<span class="wb42-out-oei${i}" style="margin-left:auto;font-weight:700;font-size:14px;">-</span></div>`).join(''))}
                     ${row('LDG Distance (Ground | 50ft)', 'wb42-out-ldg', sel('wb42-ldg-flaps', 'Flaps', [['LDG', 'LDG'], ['ABN', 'APP / UP']]) + runway('ldg'))}
-                    ${row(`Accelerate-Stop (T/O GR + ${addM}m + LDG GR)`, 'wb42-out-as', '以 TOW 及 T/O 跑道條件計算（LDG flaps）')}
+                    ${row(`Accelerate-Stop (T/O GR + ${addM}m + LDG GR)`, 'wb42-out-as', 'LDG GR 取自上方 LDG Distance')}
                 </div>
                 <div style="font-size:11px;color:#64748b;margin-top:8px;">* 有輸入值低於 AFM 表格下限，以最低格數值計算。</div>`;
             const anchor = container.querySelector('.apex-wb-vspeeds') || container.querySelector('.apex-wb-grid') || container;
@@ -2223,7 +2225,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!data || typeof data === 'string') {
                 status.textContent = !DA42_PERF_FILES[tail] ? `${tail} 無性能資料`
                     : data === 'error' ? `找不到 ${DA42_PERF_FILES[tail]}` : '載入效能表中...';
-                ['to', 'aeo', 'oei', 'ldg', 'as'].forEach(n => show(n, '-'));
+                ['to', 'aeo', 'oei0', 'oei1', 'oei2', 'ldg', 'as'].forEach(n => show(n, '-'));
                 return;
             }
             status.textContent = `${tail}｜AFM ${data.document.doc_no} Rev. ${data.document.rev}`;
@@ -2236,7 +2238,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const toC = da42ReadCond(panel, 'to');
             const to = da42Takeoff(data, towMass, toC, q('.wb42-to-flaps').value);
             dist('to', to);
-            dist('ldg', da42Landing(data, ldwMass, da42ReadCond(panel, 'ldg'), q('.wb42-ldg-flaps').value));
+            const ldg = da42Landing(data, ldwMass, da42ReadCond(panel, 'ldg'), q('.wb42-ldg-flaps').value);
+            dist('ldg', ldg);
 
             const climb = (name, tables) => {
                 const pa = parseFloat(q(`.wb42-${name}-pa`).value);
@@ -2244,18 +2247,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const r = da42Lookup(tables, towMass, isNaN(pa) ? 2000 : pa, isNaN(oat) ? 15 : oat, 'roc');
                 if (!r) return show(name, 'OUT OF AFM', red);
                 const roc = Math.floor(r.value);
-                const weak = name === 'oei' && roc < data.climb_performance.one_engine_inoperative.caution_low_climb_threshold_fpm;
+                const weak = name.startsWith('oei') && roc < data.climb_performance.one_engine_inoperative.caution_low_climb_threshold_fpm;
                 show(name, `${roc} fpm${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? red : r.low ? amber : '');
             };
             const aeoFlaps = q('.wb42-aeo-flaps').value;
             climb('aeo', data.climb_performance.all_engines_operating.tables.filter(t => t.flaps === aeoFlaps));
-            climb('oei', data.climb_performance.one_engine_inoperative.tables);
+            [0, 1, 2].forEach(i => climb(`oei${i}`, data.climb_performance.one_engine_inoperative.tables));
+            show('oei', '');
 
-            const stop = da42Landing(data, towMass, toC, 'LDG');
-            if (!to || !stop) return show('as', 'OUT OF AFM', red);
-            const low = to.low || stop.low;
+            if (!to || !ldg) return show('as', 'OUT OF AFM', red);
+            const low = to.low || ldg.low;
             const addM = Number(cfg.fuel_constants.accelerate_stop_add_m) || 85;
-            show('as', `${Math.ceil(to.gr + addM + stop.gr)} m${low ? ' *' : ''}`, low ? amber : '');
+            show('as', `${Math.ceil(to.gr) + addM + Math.ceil(ldg.gr)} m${low ? ' *' : ''}`, low ? amber : '');
         }
 
         function calculate() {
