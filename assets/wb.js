@@ -1056,15 +1056,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         'nose_bag', 'cabin_bag', 'ext_bag', 'de_ice'
     ]);
 
-    function getEligibleInstructors(type, instructors) {
-        if (type === 'da42') {
-            return instructors.filter(ins => {
-                const da42 = ins.da42 || {};
-                return Boolean(da42.instruct || da42.check_stage || da42.check_caa);
-            });
-        }
-        return instructors;
-    }
+	function toBool(val) {
+		if (typeof val === 'boolean') return val;
+		if (typeof val === 'string') {
+			const v = val.trim().toLowerCase();
+			if (v === 'true' || v === '1' || v === 'yes') return true;
+			if (v === 'false' || v === '0' || v === 'no' || v === '') return false;
+		}
+		return Boolean(val);
+	}
+    
+	function getEligibleInstructors(type, instructors) {
+		if (type === 'da42') {
+			return instructors.filter(ins => {
+				const da42 = ins.da42 || {};
+				return toBool(da42.instruct) || toBool(da42.check_stage) || toBool(da42.check_caa) || toBool(da42.chk) || toBool(da42.caa);
+			});
+		}
+		return instructors;
+	}
 
 	function buildInstructorOptions(instructors, type = 'da40') {
 		const list = Array.isArray(instructors) ? instructors : [];
@@ -1075,11 +1085,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 			const tags = [];
 
 			if (type === 'da42') {
-				if (qual.check_stage || qual.chk) tags.push('CHK');
-				if (qual.check_caa || qual.caa) tags.push('CAA');
+				if (toBool(qual.check_stage) || toBool(qual.chk)) tags.push('CHK');
+				if (toBool(qual.check_caa) || toBool(qual.caa)) tags.push('CAA');
 			} else {
-				if (qual.check_vfr || qual.check_ir || qual.check_stage || qual.chk) tags.push('CHK');
-				if (qual.caa || qual.check_caa) tags.push('CAA');
+				if (toBool(qual.check_vfr) || toBool(qual.check_ir) || toBool(qual.check_stage) || toBool(qual.chk)) tags.push('CHK');
+				if (toBool(qual.caa) || toBool(qual.check_caa)) tags.push('CAA');
 			}
 
 			const tagText = tags.length ? ` [${tags.join('/')}]` : '';
