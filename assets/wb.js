@@ -1070,7 +1070,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return `<option value="">-- 教官 --</option>` +
             list.map(ins => {
                 const tags = [];
-                if (ins.da42?.instruct) tags.push('INS');
                 if (ins.da42?.check_stage) tags.push('CHK');
                 if (ins.da42?.check_caa) tags.push('CAA');
                 const tagText = tags.length ? ` [${tags.join('/')}]` : '';
