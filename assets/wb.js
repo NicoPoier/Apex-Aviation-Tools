@@ -1125,17 +1125,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         return vLast + ((mass - mLast) / (mLast - mPrev)) * (vLast - vPrev);
     }
 
-	function getVoDa42ByLdw(table, ldw) {
-		if (!Array.isArray(table) || table.length === 0) return 0;
-		const sorted = table.slice().sort((a, b) => a[0] - b[0]);
-		let selected = sorted[0][1];
-		for (const [massLimit, speed] of sorted) {
-			if (ldw > massLimit) {
-				selected = speed;
-			}
-		}
-		return selected;
-	}
+    function getVoDa42ByLdw(table, ldw) {
+        if (!Array.isArray(table) || table.length === 0) return 0;
+        let selected = table[0][1];
+        for (let i = 0; i < table.length; i++) {
+            const [massLimit, speed] = table[i];
+            if (ldw >= massLimit) {
+                selected = speed;
+            }
+        }
+        return selected;
+    }
 
     function getVoDa40ByLdw(ldw) {
         if (ldw <= 1080) return 101;
