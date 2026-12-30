@@ -1277,8 +1277,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const isDeIce = isDa42 && row.key === 'de_ice';
         const maxL = Number(CONFIGS.da42?.de_ice_fluid_max_liters ?? 30);
         const factor = Number(CONFIGS.da42?.de_ice_fluid_density_kg_per_l ?? 1.1);
-        const extraLInput = isDeIce ? `
-            <div class="apex-wb-deice-l-wrap" style="display:inline-flex;align-items:center;gap:4px;margin-right:6px;">
+		const extraLInput = isDeIce ? `
+            <div class="apex-wb-deice-l-wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:4px;">
                 <input
                     type="number"
                     step="0.1"
@@ -1288,9 +1288,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     data-key="de_ice_l"
                     placeholder="L (max ${maxL})"
                     title="De-Icing Fluid (L, max ${maxL}L) × ${factor} = kg"
-                    style="width:86px;"
+                    style="width:92px;min-width:92px;"
                 >
-                <span class="apex-wb-unit-hint" style="font-size:0.75rem;color:#475569;">L (max ${maxL}L, ×${factor})</span>
+                <span class="apex-wb-unit-hint" style="font-size:0.75rem;">L (max ${maxL}L, ×${factor})</span>
             </div>
         ` : '';
         return `
@@ -2405,6 +2405,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             rearHint.textContent = 'Rear: 手動修改';
             calculate();
         });
+		
 		function applyChartTheme() {
             const isDark =
                 document.documentElement.getAttribute('data-theme') === 'dark' ||
@@ -2412,20 +2413,27 @@ document.addEventListener('DOMContentLoaded', async () => {
                     window.matchMedia('(prefers-color-scheme: dark)').matches);
 
             const textColor = isDark ? '#f1f5f9' : '#0f172a';
-            const mutedColor = isDark ? '#94a3b8' : '#475569';
-            const gridColor = isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(15, 23, 42, 0.1)';
-            const envelopeColor = isDark ? '#e2e8f0' : '#111111';
+            const mutedColor = isDark ? '#cbd5e1' : '#475569';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.12)';
+            const envelopeColor = isDark ? '#38bdf8' : '#111111';
 
             if (chart.data.datasets[0]) {
                 chart.data.datasets[0].borderColor = envelopeColor;
+                chart.data.datasets[0].borderWidth = 3;
             }
             if (chart.options.plugins?.legend?.labels) {
                 chart.options.plugins.legend.labels.color = textColor;
             }
             ['x', 'y'].forEach((axis) => {
                 if (chart.options.scales?.[axis]) {
-                    chart.options.scales[axis].ticks.color = mutedColor;
-                    chart.options.scales[axis].grid.color = gridColor;
+                    chart.options.scales[axis].ticks = {
+                        ...(chart.options.scales[axis].ticks || {}),
+                        color: mutedColor
+                    };
+                    chart.options.scales[axis].grid = {
+                        ...(chart.options.scales[axis].grid || {}),
+                        color: gridColor
+                    };
                     if (chart.options.scales[axis].title) {
                         chart.options.scales[axis].title.color = textColor;
                     }
@@ -2441,19 +2449,39 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (perfPanel) {
                 perfPanel.style.background = isDark ? '#0f172a' : '#fafbfd';
                 perfPanel.style.borderColor = isDark ? '#334155' : '#d9dee7';
+                perfPanel.style.color = textColor;
 
-                perfPanel.querySelectorAll('div[style*="background:#fff"]').forEach((card) => {
-                    card.style.background = isDark ? '#1e293b' : '#fff';
-                    card.style.borderColor = isDark ? '#334155' : '#e2e8f0';
+                perfPanel.querySelectorAll('div').forEach((el) => {
+					const bg = el.style.backgroundColor || el.style.background;
+					if (bg === 'rgb(255, 255, 255)' || bg === '#fff' || bg === '#ffffff' || isDark) {
+						el.style.backgroundColor = isDark ? '#1e293b' : '#ffffff';
+						el.style.borderColor = isDark ? '#334155' : '#e2e8f0';
+					}
+				});
+                perfPanel.querySelectorAll('label, span').forEach((el) => {
+                    if (
+                        el.classList.contains('wb42-out-oei0') ||
+                        el.classList.contains('wb42-out-oei1') ||
+                        el.classList.contains('wb42-out-oei2')
+                    ) {
+                        return;
+                    }
+                    el.style.color = isDark ? '#e2e8f0' : '';
                 });
                 perfPanel.querySelectorAll('input, select').forEach((ctrl) => {
                     if (ctrl.type === 'checkbox') return;
-                    ctrl.style.background = isDark ? '#0b1220' : '#fff';
+                    ctrl.style.backgroundColor = isDark ? '#0b1220' : '#ffffff';
                     ctrl.style.color = textColor;
                     ctrl.style.borderColor = isDark ? '#475569' : '#cbd5e1';
                 });
             }
         }
+
+        const origCalculate = calculate;
+        calculate = function () {
+            origCalculate();
+            applyChartTheme();
+        };
 
         window.addEventListener('apex-theme-change', applyChartTheme);
 

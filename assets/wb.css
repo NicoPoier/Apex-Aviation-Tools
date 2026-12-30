@@ -478,3 +478,9 @@ html, body {
 [data-theme="dark"] .apex-wb-btn-export {
     color: #0f172a;
 }
+.apex-wb-table td {
+    min-width: 0;
+}
+.apex-wb-deice-l-wrap .wb-input {
+    flex: 0 0 auto;
+}
