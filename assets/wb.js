@@ -2219,7 +2219,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const show = (name, text, color) => {
                 const el = q(`.wb42-out-${name}`);
                 el.textContent = text;
-                el.style.color = color || '';
+                if (color) {
+					el.style.color = color '';
+				} else {
+					el.style.removeProperty('color');
+				}	
             };
             const tail = String(ac.tail_number || '').trim().toUpperCase();
             if (DA42_PERF_FILES[tail]) da42LoadData(tail);
@@ -2466,7 +2470,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ) {
                         return;
                     }
-                    el.style.color = isDark ? '#e2e8f0' : '';
+                    if (isDark) {
+						el.style.color = '#e2e8f0';
+					} else {
+						el.style.removeProperty('color');
+					}
                 });
                 perfPanel.querySelectorAll('input, select').forEach((ctrl) => {
                     if (ctrl.type === 'checkbox') return;

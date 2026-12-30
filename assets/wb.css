@@ -400,7 +400,7 @@ html, body {
 	:root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei0,
     :root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei1,
     :root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei2 {
-        color: #f1f5f9 !important;
+        color: #f1f5f9;
     }
 }
 
@@ -426,7 +426,7 @@ html[data-theme="dark"] .apex-wb-container .wb42-out-oei2,
 html.apex-dark .apex-wb-container .wb42-out-oei0,
 html.apex-dark .apex-wb-container .wb42-out-oei1,
 html.apex-dark .apex-wb-container .wb42-out-oei2 {
-    color: #f1f5f9 !important;
+    color: #f1f5f9;
 }
 
 @media (prefers-color-scheme: dark) {
