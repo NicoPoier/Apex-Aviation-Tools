@@ -2220,7 +2220,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const el = q(`.wb42-out-${name}`);
                 el.textContent = text;
                 if (color) {
-					el.style.color = color '';
+					el.style.color = color;
 				} else {
 					el.style.removeProperty('color');
 				}	
