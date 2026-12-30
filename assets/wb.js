@@ -2405,6 +2405,57 @@ document.addEventListener('DOMContentLoaded', async () => {
             rearHint.textContent = 'Rear: 手動修改';
             calculate();
         });
+		function applyChartTheme() {
+            const isDark =
+                document.documentElement.getAttribute('data-theme') === 'dark' ||
+                (document.documentElement.getAttribute('data-theme') !== 'light' &&
+                    window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+            const textColor = isDark ? '#f1f5f9' : '#0f172a';
+            const mutedColor = isDark ? '#94a3b8' : '#475569';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(15, 23, 42, 0.1)';
+            const envelopeColor = isDark ? '#e2e8f0' : '#111111';
+
+            if (chart.data.datasets[0]) {
+                chart.data.datasets[0].borderColor = envelopeColor;
+            }
+            if (chart.options.plugins?.legend?.labels) {
+                chart.options.plugins.legend.labels.color = textColor;
+            }
+            ['x', 'y'].forEach((axis) => {
+                if (chart.options.scales?.[axis]) {
+                    chart.options.scales[axis].ticks.color = mutedColor;
+                    chart.options.scales[axis].grid.color = gridColor;
+                    if (chart.options.scales[axis].title) {
+                        chart.options.scales[axis].title.color = textColor;
+                    }
+                }
+            });
+            chart.update();
+
+            container.querySelectorAll('.apex-wb-unit-hint').forEach((el) => {
+                el.style.color = mutedColor;
+            });
+
+            const perfPanel = container.querySelector('.apex-wb-perf');
+            if (perfPanel) {
+                perfPanel.style.background = isDark ? '#0f172a' : '#fafbfd';
+                perfPanel.style.borderColor = isDark ? '#334155' : '#d9dee7';
+
+                perfPanel.querySelectorAll('div[style*="background:#fff"]').forEach((card) => {
+                    card.style.background = isDark ? '#1e293b' : '#fff';
+                    card.style.borderColor = isDark ? '#334155' : '#e2e8f0';
+                });
+                perfPanel.querySelectorAll('input, select').forEach((ctrl) => {
+                    if (ctrl.type === 'checkbox') return;
+                    ctrl.style.background = isDark ? '#0b1220' : '#fff';
+                    ctrl.style.color = textColor;
+                    ctrl.style.borderColor = isDark ? '#475569' : '#cbd5e1';
+                });
+            }
+        }
+
+        window.addEventListener('apex-theme-change', applyChartTheme);
 
         inputs.forEach(input => {
             if (input !== frontSeatInput && input !== rearSeatInput) {

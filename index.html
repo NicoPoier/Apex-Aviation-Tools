@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>APEX Flight Academy - DA40 / DA42 W&amp;B &amp; Performance Calculator</title>
+    <script>
+        (function () {
+            const mode = localStorage.getItem("apex-theme");
+            if (mode === "dark" || mode === "light") {
+                document.documentElement.setAttribute("data-theme", mode);
+            }
+            const dark = mode === "dark" || ((mode !== "light") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.classList.toggle("apex-dark", dark);
+        })();
+    </script>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -36,6 +46,8 @@
         }
         .nav-tabs {
             display: flex;
+            flex-wrap: wrap;
+            align-items: center;
             gap: 8px;
         }
         .nav-tabs a {
@@ -51,6 +63,19 @@
         .nav-tabs a:hover {
             background: #2563eb;
             color: #ffffff;
+        }
+        .theme-toggle {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.12);
+            color: #f8fafc;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
         }
         .card-grid {
             display: grid;
@@ -95,6 +120,21 @@
         .disclaimer strong {
             color: #92400e;
         }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) body { background: #0b1220; color: #f1f5f9; }
+            :root:not([data-theme="light"]) .card { background: #111827; border-color: #334155; }
+            :root:not([data-theme="light"]) .card h2 { color: #f8fafc; }
+            :root:not([data-theme="light"]) .card p { color: #94a3b8; }
+            :root:not([data-theme="light"]) .disclaimer { background: #2a1f0d; border-color: #92400e; color: #fde68a; }
+            :root:not([data-theme="light"]) .disclaimer strong { color: #fbbf24; }
+        }
+        html[data-theme="dark"] body, html.apex-dark body { background: #0b1220; color: #f1f5f9; }
+        html[data-theme="dark"] .card, html.apex-dark .card { background: #111827; border-color: #334155; }
+        html[data-theme="dark"] .card h2, html.apex-dark .card h2 { color: #f8fafc; }
+        html[data-theme="dark"] .card p, html.apex-dark .card p { color: #94a3b8; }
+        html[data-theme="dark"] .disclaimer, html.apex-dark .disclaimer { background: #2a1f0d; border-color: #92400e; color: #fde68a; }
+        html[data-theme="dark"] .disclaimer strong, html.apex-dark .disclaimer strong { color: #fbbf24; }
     </style>
 </head>
 <body>
@@ -105,6 +145,7 @@
                 <a href="./index.html" class="active">首頁</a>
                 <a href="./da40.html">DA40-NG</a>
                 <a href="./da42.html">DA42-NG</a>
+                <button type="button" class="theme-toggle" data-theme-toggle>主題：自動</button>
             </nav>
         </header>
 
@@ -123,5 +164,7 @@
             <strong>AVIATION SAFETY DISCLAIMER:</strong> This software is provided strictly for educational, flight simulation, and preliminary planning purposes only. It is NOT an approved aviation product and does not replace official Pilot's Operating Handbooks (POH), Aircraft Flight Manuals (AFM), or certified flight planning tools. The pilot-in-command (PIC) is solely responsible for verifying all weight, balance, and performance calculations against official aircraft documentation prior to flight.
         </footer>
     </div>
+
+    <script src="./assets/theme.js"></script>
 </body>
 </html>

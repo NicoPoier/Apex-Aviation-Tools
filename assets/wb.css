@@ -397,3 +397,84 @@ html, body {
         grid-template-columns: 1fr;
     }
 }
+/* === Dark Mode (System preference OR manual .apex-dark class) === */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .apex-wb-container {
+        --apex-bg: #0f172a;
+        --apex-surface: #1e293b;
+        --apex-border: #334155;
+        --apex-border-subtle: #1e293b;
+        --apex-text: #f1f5f9;
+        --apex-muted: #94a3b8;
+        --apex-primary: #38bdf8;
+        --apex-accent: #38bdf8;
+        --apex-warn-bg: rgba(220, 38, 38, 0.16);
+        --apex-warn-border: #f87171;
+        --apex-warn-text: #fecaca;
+        --apex-summary-bg: #1e293b;
+    }
+}
+
+.apex-wb-container[data-theme="dark"],
+.apex-dark .apex-wb-container {
+    --apex-bg: #0f172a;
+    --apex-surface: #1e293b;
+    --apex-border: #334155;
+    --apex-border-subtle: #1e293b;
+    --apex-text: #f1f5f9;
+    --apex-muted: #94a3b8;
+    --apex-primary: #38bdf8;
+    --apex-accent: #38bdf8;
+    --apex-warn-bg: rgba(220, 38, 38, 0.16);
+    --apex-warn-border: #f87171;
+    --apex-warn-text: #fecaca;
+    --apex-summary-bg: #1e293b;
+}
+
+/* 針對寫死 #fff 的元件做深色覆蓋 */
+:is([data-theme="dark"] .apex-wb-container, .apex-dark .apex-wb-container),
+:is(@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .apex-wb-container }) {
+    /* 若不想寫 :is() 巢狀，可直接用下方兩組選擇器拆開寫 */
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .apex-wb-header select,
+    :root:not([data-theme="light"]) .apex-wb-weight-input,
+    :root:not([data-theme="light"]) .wb-input,
+    :root:not([data-theme="light"]) .apex-wb-table,
+    :root:not([data-theme="light"]) .apex-wb-chart-box,
+    :root:not([data-theme="light"]) .apex-wb-vspeed-item {
+        background: #0b1220;
+        color: var(--apex-text);
+        border-color: var(--apex-border);
+    }
+
+    :root:not([data-theme="light"]) .wb-input:disabled {
+        background: #1e293b;
+        color: #64748b;
+    }
+
+    :root:not([data-theme="light"]) .apex-wb-btn-export {
+        color: #0f172a;
+    }
+}
+
+[data-theme="dark"] .apex-wb-header select,
+[data-theme="dark"] .apex-wb-weight-input,
+[data-theme="dark"] .wb-input,
+[data-theme="dark"] .apex-wb-table,
+[data-theme="dark"] .apex-wb-chart-box,
+[data-theme="dark"] .apex-wb-vspeed-item {
+    background: #0b1220;
+    color: var(--apex-text);
+    border-color: var(--apex-border);
+}
+
+[data-theme="dark"] .wb-input:disabled {
+    background: #1e293b;
+    color: #64748b;
+}
+
+[data-theme="dark"] .apex-wb-btn-export {
+    color: #0f172a;
+}

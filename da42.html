@@ -4,6 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DA42-NG Weight & Balance Calculator</title>
+    <link rel="stylesheet" href="./assets/wb.css">
+    <script>
+        (function () {
+            const mode = localStorage.getItem("apex-theme");
+            if (mode === "dark" || mode === "light") {
+                document.documentElement.setAttribute("data-theme", mode);
+            }
+            const dark = mode === "dark" || ((mode !== "light") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.classList.toggle("apex-dark", dark);
+        })();
+    </script>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -36,6 +47,8 @@
         }
         .nav-tabs {
             display: flex;
+            flex-wrap: wrap;
+            align-items: center;
             gap: 8px;
         }
         .nav-tabs a {
@@ -51,6 +64,19 @@
         .nav-tabs a:hover {
             background: #2563eb;
             color: #ffffff;
+        }
+        .theme-toggle {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.12);
+            color: #f8fafc;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
         }
         .wb-card {
             background: #ffffff;
@@ -71,8 +97,18 @@
         .disclaimer strong {
             color: #92400e;
         }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) body { background: #0b1220; color: #f1f5f9; }
+            :root:not([data-theme="light"]) .wb-card { background: #111827; border-color: #334155; }
+            :root:not([data-theme="light"]) .disclaimer { background: #2a1f0d; border-color: #92400e; color: #fde68a; }
+            :root:not([data-theme="light"]) .disclaimer strong { color: #fbbf24; }
+        }
+        html[data-theme="dark"] body, html.apex-dark body { background: #0b1220; color: #f1f5f9; }
+        html[data-theme="dark"] .wb-card, html.apex-dark .wb-card { background: #111827; border-color: #334155; }
+        html[data-theme="dark"] .disclaimer, html.apex-dark .disclaimer { background: #2a1f0d; border-color: #92400e; color: #fde68a; }
+        html[data-theme="dark"] .disclaimer strong, html.apex-dark .disclaimer strong { color: #fbbf24; }
     </style>
-    <link rel="stylesheet" href="./assets/wb.css">
 </head>
 <body>
     <div class="page-wrap">
@@ -82,6 +118,7 @@
                 <a href="./index.html">首頁</a>
                 <a href="./da40.html">DA40-NG</a>
                 <a href="./da42.html" class="active">DA42-NG</a>
+                <button type="button" class="theme-toggle" data-theme-toggle>主題：自動</button>
             </nav>
         </header>
 
@@ -105,6 +142,7 @@
         };
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-	<script src="./assets/wb.js"></script>
+    <script src="./assets/wb.js"></script>
+    <script src="./assets/theme.js"></script>
 </body>
 </html>
