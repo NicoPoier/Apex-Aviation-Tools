@@ -1,0 +1,104 @@
+{
+  "operator": "APEX FLIGHT ACADEMY",
+  "aircraft_type": "DA40NG",
+  "source_document": "5 - Aircraft Mass & Equipment - 20250212.pdf",
+  "aircraft": [
+    {
+      "tail_number": "B-88001",
+      "mass_kg": 884.0,
+      "lever_arm_m": 2.40139,
+      "moment_kg_m": 2122.83,
+      "weighing_date": "2025-02-12",
+      "fuel_tank": "Long Range",
+      "baggage": "Standard",
+      "equipment": "SDFGRY/H",
+      "mode_s": "8990FA"
+    },
+    {
+      "tail_number": "B-88002",
+      "mass_kg": 893.0,
+      "lever_arm_m": 2.43034,
+      "moment_kg_m": 2170.29,
+      "weighing_date": "2025-02-12",
+      "fuel_tank": "Standard",
+      "baggage": "Extended",
+      "equipment": "SDFGRY/H",
+      "mode_s": "8990FB"
+    },
+    {
+      "tail_number": "B-88003",
+      "mass_kg": 894.0,
+      "lever_arm_m": 2.42223,
+      "moment_kg_m": 2165.47,
+      "weighing_date": "2025-02-11",
+      "fuel_tank": "Long Range",
+      "baggage": "Extended",
+      "equipment": "SDFGRY/H",
+      "mode_s": "8990FC"
+    },
+    {
+      "tail_number": "B-88005",
+      "mass_kg": 907.0,
+      "lever_arm_m": 2.43389,
+      "moment_kg_m": 2207.54,
+      "weighing_date": "2025-02-11",
+      "fuel_tank": "Long Range",
+      "baggage": "Extended",
+      "equipment": "SDFGRY/H",
+      "mode_s": "8990FE"
+    },
+    {
+      "tail_number": "B-88006",
+      "mass_kg": 886.0,
+      "lever_arm_m": 2.41386,
+      "moment_kg_m": 2138.68,
+      "weighing_date": "2025-02-12",
+      "fuel_tank": "Standard",
+      "baggage": "Standard",
+      "equipment": "SDFGRY/H",
+      "mode_s": "8990FF"
+    },
+    {
+      "tail_number": "B-88007",
+      "mass_kg": 920.0,
+      "lever_arm_m": 2.41876,
+      "moment_kg_m": 2225.26,
+      "weighing_date": "2025-02-11",
+      "fuel_tank": "Standard",
+      "baggage": "Short Extension",
+      "equipment": "SGRY/H",
+      "mode_s": "8990B6"
+    },
+    {
+      "tail_number": "B-88008",
+      "mass_kg": 950.0,
+      "lever_arm_m": 2.46769,
+      "moment_kg_m": 2344.31,
+      "weighing_date": "2024-07-02",
+      "fuel_tank": "Long Range",
+      "baggage": "Short Extension",
+      "equipment": "SGRY/H",
+      "mode_s": "89915D"
+    }
+  ],
+  "baggage_compartment_lever_arms_m": {
+    "Standard": {
+      "FWD": 3.65
+    },
+    "Short Extension": {
+      "FWD": 3.65,
+      "AFT": 3.97
+    },
+    "Extended": {
+      "FWD": 3.89,
+      "AFT": 4.54
+    }
+  },
+  "fpl_item_18_standard_comments": {
+    "PBN": "A1B2C2D2L1S1S2",
+    "REG": "B#####",
+    "CODE": "8990**",
+    "OPR": "APEX",
+    "RMK": "(Enter details as appropriate)"
+  }
+}

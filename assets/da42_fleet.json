@@ -1,0 +1,42 @@
+{
+  "operator": "APEX FLIGHT ACADEMY",
+  "aircraft_type": "DA42NG",
+  "source_document": "5 - Aircraft Mass & Equipment - 20250212.pdf",
+  "aircraft": [
+    {
+      "tail_number": "B-89001",
+      "mass_kg": 1471.0,
+      "lever_arm_m": 2.39186,
+      "moment_kg_m": 3518.421,
+      "weighing_date": "2024-07-02",
+      "fuel_tank": "Main + Aux",
+      "baggage": "Extended",
+      "equipment": "SDFGRY/H",
+      "mode_s": "8990FD"
+    },
+    {
+      "tail_number": "B-89002",
+      "mass_kg": 1454.0,
+      "lever_arm_m": 2.40434,
+      "moment_kg_m": 3495.91,
+      "weighing_date": "2025-02-12",
+      "fuel_tank": "Main + Aux",
+      "baggage": "Extended",
+      "equipment": "SDFGRY/LB2",
+      "mode_s": "8990F8"
+    }
+  ],
+  "baggage_compartment_lever_arms_m": {
+    "Extended": {
+      "FWD": 3.89,
+      "AFT": 4.54
+    }
+  },
+  "fpl_item_18_standard_comments": {
+    "PBN": "A1B2C2D2L1S1S2",
+    "REG": "B#####",
+    "CODE": "8990**",
+    "OPR": "APEX",
+    "RMK": "(Enter details as appropriate)"
+  }
+}

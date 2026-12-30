@@ -1,0 +1,323 @@
+/* APEX W&B Calculator Stylesheet (wb.css) */
+.apex-wb-container {
+    --apex-bg: #ffffff;
+    --apex-surface: #f8fafc;
+    --apex-border: #cbd5e1;
+    --apex-border-subtle: #e2e8f0;
+    --apex-text: #0f172a;
+    --apex-muted: #475569;
+    --apex-primary: #0f172a;
+    --apex-accent: #0284c7;
+    --apex-warn-bg: #fef2f2;
+    --apex-warn-border: #dc2626;
+    --apex-warn-text: #991b1b;
+    --apex-summary-bg: #f1f5f9;
+    --apex-radius: 10px;
+
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    color: var(--apex-text);
+    background: var(--apex-bg);
+    border: 1px solid var(--apex-border);
+    border-radius: var(--apex-radius);
+    padding: 16px;
+    box-sizing: border-box;
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+.apex-wb-container *,
+.apex-wb-container *::before,
+.apex-wb-container *::after {
+    box-sizing: border-box;
+}
+
+/* Header & Controls */
+.apex-wb-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--apex-border-subtle);
+}
+
+.apex-wb-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin-right: auto;
+}
+
+.apex-wb-header label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--apex-muted);
+}
+
+.apex-wb-header select,
+.apex-wb-weight-input {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--apex-border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--apex-text);
+    font-size: 0.875rem;
+}
+
+.apex-wb-weight-input {
+    width: 82px;
+    text-align: right;
+}
+
+.apex-wb-btn-export {
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--apex-primary);
+    border-radius: 6px;
+    background: var(--apex-primary);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+.apex-wb-btn-export:hover {
+    opacity: 0.9;
+}
+
+/* Badges & Hints */
+.apex-wb-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.apex-wb-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--apex-surface);
+    border: 1px solid var(--apex-border-subtle);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--apex-text);
+}
+
+.apex-wb-hint {
+    font-size: 0.8rem;
+    color: var(--apex-muted);
+    padding: 2px 6px;
+}
+
+/* Alerts */
+.apex-wb-alerts {
+    display: none;
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--apex-warn-border);
+    border-left-width: 4px;
+    background: var(--apex-warn-bg);
+    color: var(--apex-warn-text);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+/* Main Grid: Table + Chart */
+.apex-wb-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.apex-wb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    background: #fff;
+}
+
+.apex-wb-table th,
+.apex-wb-table td {
+    padding: 7px 10px;
+    border: 1px solid var(--apex-border-subtle);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.apex-wb-table thead th {
+    background: var(--apex-surface);
+    font-weight: 700;
+    color: var(--apex-text);
+}
+
+.apex-wb-table td:nth-child(2),
+.apex-wb-table td:nth-child(3),
+.apex-wb-table td:nth-child(4),
+.apex-wb-table th:nth-child(2),
+.apex-wb-table th:nth-child(3),
+.apex-wb-table th:nth-child(4) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.wb-input {
+    width: 96px;
+    height: 30px;
+    padding: 0 6px;
+    border: 1px solid var(--apex-border);
+    border-radius: 5px;
+    text-align: right;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    background: #fff;
+    color: var(--apex-text);
+}
+
+.wb-input:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.apex-wb-input-over,
+.wb-input.apex-wb-input-over {
+    border-color: var(--apex-warn-border) !important;
+    background: var(--apex-warn-bg) !important;
+    color: var(--apex-warn-text) !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16);
+}
+
+.apex-wb-row-disabled {
+    opacity: 0.6;
+    background: #f8fafc;
+}
+
+.apex-wb-summary-row td {
+    background: var(--apex-summary-bg);
+    font-weight: 700;
+    border-top: 2px solid var(--apex-border);
+    border-bottom: 2px solid var(--apex-border);
+}
+
+/* Chart Box */
+.apex-wb-chart-box {
+    position: relative;
+    height: 460px;
+    padding: 12px;
+    border: 1px solid var(--apex-border-subtle);
+    border-radius: 8px;
+    background: #fff;
+}
+
+/* Two-Column V-Speeds Box */
+.apex-wb-vspeeds {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--apex-border);
+    border-radius: 8px;
+    background: var(--apex-surface);
+}
+
+.apex-wb-vspeeds-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--apex-text);
+    margin-bottom: 10px;
+}
+
+.apex-wb-vspeeds-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.apex-wb-vspeeds-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.apex-wb-vspeed-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border: 1px solid var(--apex-border-subtle);
+    border-radius: 7px;
+    background: #fff;
+}
+
+.apex-wb-vspeed-label {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--apex-text);
+}
+
+.apex-wb-vspeed-sub {
+    font-size: 0.76rem;
+    color: var(--apex-muted);
+    margin-top: 2px;
+}
+
+.apex-wb-vspeed-value {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--apex-accent);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+    .apex-wb-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .apex-wb-chart-box {
+        height: 360px;
+    }
+}
+
+@media (max-width: 680px) {
+    .apex-wb-vspeeds-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .wb-input {
+        width: 82px;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .apex-wb-container {
+        border: none;
+        padding: 0;
+        max-width: 100%;
+    }
+
+    .apex-wb-btn-export {
+        display: none;
+    }
+
+    .apex-wb-chart-box {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .apex-wb-vspeeds {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}
