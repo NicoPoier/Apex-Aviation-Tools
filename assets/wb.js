@@ -1085,7 +1085,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 			const tagText = tags.length ? ` [${tags.join('/')}]` : '';
 			const en = ins.english_name || ins.name || '';
 			const zh = ins.chinese_name ? ` (${ins.chinese_name})` : '';
-			const kg = parseNum(ins.weight_kg, 0);
+			const parsedWeight = parseFloat(ins.weight_kg);
+			const kg = Number.isFinite(parsedWeight) ? parsedWeight : 0;
 			options.push(`<option value="${kg}">${en}${zh} ${kg}kg${tagText}</option>`);
 		}
 		return options.join('');
