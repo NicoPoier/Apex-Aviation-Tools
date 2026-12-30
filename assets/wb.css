@@ -354,22 +354,6 @@ html, body {
         max-width: 100%;
         min-width: 0;
     }
-
-    .apex-wb-table {
-        display: block;
-        width: 100% !important;
-        max-width: 100% !important;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        touch-action: pan-x pan-y;
-    }
-
-    .apex-wb-table thead,
-    .apex-wb-table tbody {
-        display: table;
-        width: 500px;
-        min-width: 500px;
-    }
 	
     /* 關鍵：強制表格可左右滑動並維持四欄可讀寬度 */
     .apex-wb-table {
@@ -413,10 +397,15 @@ html, body {
         --apex-warn-text: #fecaca;
         --apex-summary-bg: #1e293b;
     }
+	:root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei0,
+    :root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei1,
+    :root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei2 {
+        color: #f1f5f9 !important;
+    }
 }
 
-.apex-wb-container[data-theme="dark"],
-.apex-dark .apex-wb-container {
+html[data-theme="dark"] .apex-wb-container,
+html.apex-dark .apex-wb-container {
     --apex-bg: #0f172a;
     --apex-surface: #1e293b;
     --apex-border: #334155;
@@ -431,10 +420,13 @@ html, body {
     --apex-summary-bg: #1e293b;
 }
 
-/* 針對寫死 #fff 的元件做深色覆蓋 */
-:is([data-theme="dark"] .apex-wb-container, .apex-dark .apex-wb-container),
-:is(@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .apex-wb-container }) {
-    /* 若不想寫 :is() 巢狀，可直接用下方兩組選擇器拆開寫 */
+html[data-theme="dark"] .apex-wb-container .wb42-out-oei0,
+html[data-theme="dark"] .apex-wb-container .wb42-out-oei1,
+html[data-theme="dark"] .apex-wb-container .wb42-out-oei2,
+html.apex-dark .apex-wb-container .wb42-out-oei0,
+html.apex-dark .apex-wb-container .wb42-out-oei1,
+html.apex-dark .apex-wb-container .wb42-out-oei2 {
+    color: #f1f5f9 !important;
 }
 
 @media (prefers-color-scheme: dark) {
