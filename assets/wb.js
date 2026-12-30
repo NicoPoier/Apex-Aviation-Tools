@@ -1125,11 +1125,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         return vLast + ((mass - mLast) / (mLast - mPrev)) * (vLast - vPrev);
     }
 
-	function getVoDa42ByLdw(ldw) {
-		if (ldw > 1800) return 122;
-		if (ldw > 1700) return 119;
-		return 112;
-	}
+    function getVoDa42ByLdw(table, ldw) {
+        // DA42 AFM 2.2: Vo depends on landing mass (LDW).
+        // Up to and including 1700 kg: 112 KIAS
+        // Above 1700 kg through 1800 kg: 119 KIAS
+        // Above 1800 kg: 122 KIAS
+        if (!Number.isFinite(ldw)) return 0;
+        if (ldw <= 1700) return 112;
+        if (ldw <= 1800) return 119;
+        return 122;
+    }
 
     function getVoDa40ByLdw(ldw) {
         if (ldw <= 1080) return 101;
