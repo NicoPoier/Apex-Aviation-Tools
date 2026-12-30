@@ -1066,16 +1066,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         return instructors;
     }
 
-    function buildInstructorOptions(list) {
-        return `<option value="">-- 教官 --</option>` +
-            list.map(ins => {
-                const tags = [];
-                if (ins.da42?.check_stage) tags.push('CHK');
-                if (ins.da42?.check_caa) tags.push('CAA');
-                const tagText = tags.length ? ` [${tags.join('/')}]` : '';
-                return `<option value="${ins.weight_kg}">${ins.english_name} (${ins.chinese_name}) ${ins.weight_kg}kg${tagText}</option>`;
-            }).join('');
-    }
+    function buildInstructorOptions(eligibleInstructors, type = 'da40') {
+		const list = Array.isArray(eligibleInstructors) ? eligibleInstructors : [];
+		return `<option value="">-- 教官 --</option>` +
+			list.map(ins => {
+				const qual = type === 'da42' ? ins.da42 : ins.da40;
+				const tags = [];
+				if (qual?.check_stage) tags.push('CHK');
+				if (qual?.check_caa) tags.push('CAA');
+				const tagText = tags.length ? ` [${tags.join('/')}]` : '';
+				return `<option value="${ins.weight_kg}">${ins.english_name} (${ins.chinese_name}) ${ins.weight_kg}kg${tagText}</option>`;
+        }).join('');
+	}
 
     function interpLinear(table, mass, extrapolate = false) {
         if (!Array.isArray(table) || table.length === 0) return 0;
