@@ -2501,7 +2501,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 					ctrl.style.removeProperty('border-color');
 				});
 			}
-		}
+		}}
 
         const origCalculate = calculate;
         calculate = function () {
