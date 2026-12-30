@@ -1126,14 +1126,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function getVoDa42ByLdw(table, ldw) {
-        // DA42 AFM 2.2: Vo depends on landing mass (LDW).
-        // Up to and including 1700 kg: 112 KIAS
-        // Above 1700 kg through 1800 kg: 119 KIAS
-        // Above 1800 kg: 122 KIAS
-        if (!Number.isFinite(ldw)) return 0;
-        if (ldw <= 1700) return 112;
-        if (ldw <= 1800) return 119;
-        return 122;
+        // DA42 AFM 2.2: each table mass is the upper limit of its Vo band.
+        // <= 1700 kg: 112 KIAS; >1700 to <=1800 kg: 119 KIAS;
+        // >1800 kg: 122 KIAS.
+        if (!Array.isArray(table) || table.length === 0) return 0;
+        const mass = Number(String(ldw ?? '').replace(/,/g, '').trim());
+        if (!Number.isFinite(mass)) return 0;
+        for (const row of table) {
+            const massLimit = Number(row[0]);
+            const speed = Number(row[1]);
+            if (mass <= massLimit) return speed;
+        }
+        return Number(table[table.length - 1][1]) || 0;
     }
 
     function getVoDa40ByLdw(ldw) {
