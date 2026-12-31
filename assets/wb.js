@@ -2285,10 +2285,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const roc = Math.floor(r.value);
 
                 let vyKt = 90;
-                if (vsProfile && vsProfile.vy_table) {
-                    const vyArr = flapsKey === 'APP' ? vsProfile.vy_table.app : vsProfile.vy_table.up;
-                    if (vyArr) vyKt = interpLinear(vyArr, towMass, false);
-                }
+				if (name.startsWith('oei')) {
+					vyKt = 85; // Vyse (Single-Engine Best Rate of Climb)
+				} else if (vsProfile && vsProfile.vy_table) {
+					const vyArr = flapsKey === 'APP' ? vsProfile.vy_table.app : vsProfile.vy_table.up;
+					if (vyArr) vyKt = interpLinear(vyArr, towMass, false);
+				}
                 const grad = calcClimbGradient(roc, vyKt, pa, oat);
 
                 const weak = name.startsWith('oei') && roc < data.climb_performance.one_engine_inoperative.caution_low_climb_threshold_fpm;
