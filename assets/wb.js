@@ -1602,6 +1602,68 @@ document.addEventListener('DOMContentLoaded', async () => {
 		}
 	};
 
+	// 產生一張強制淺色配色的 Chart.js 圖片（完全不影響原本畫面）
+	function renderLightChartImage(sourceChart) {
+		const srcCanvas = sourceChart.canvas;
+		const width = srcCanvas.width;
+		const height = srcCanvas.height;
+
+		const tmpCanvas = document.createElement('canvas');
+		tmpCanvas.width = width;
+		tmpCanvas.height = height;
+		const tmpCtx = tmpCanvas.getContext('2d');
+
+		// 深拷貝圖表設定與資料
+		const lightOptions = {
+			...sourceChart.options,
+			animation: false,
+			responsive: false,
+			maintainAspectRatio: false,
+			plugins: {
+				...(sourceChart.options.plugins || {}),
+				legend: {
+					...(sourceChart.options.plugins?.legend || {}),
+					labels: {
+						...(sourceChart.options.plugins?.legend?.labels || {}),
+						color: '#0f172a'
+					}
+				}
+			},
+			scales: {
+				x: {
+					...(sourceChart.options.scales?.x || {}),
+					ticks: { ...(sourceChart.options.scales?.x?.ticks || {}), color: '#334155' },
+					grid: { ...(sourceChart.options.scales?.x?.grid || {}), color: 'rgba(15, 23, 42, 0.12)' },
+					title: { ...(sourceChart.options.scales?.x?.title || {}), color: '#0f172a' }
+				},
+				y: {
+					...(sourceChart.options.scales?.y || {}),
+					ticks: { ...(sourceChart.options.scales?.y?.ticks || {}), color: '#334155' },
+					grid: { ...(sourceChart.options.scales?.y?.grid || {}), color: 'rgba(15, 23, 42, 0.12)' },
+					title: { ...(sourceChart.options.scales?.y?.title || {}), color: '#0f172a' }
+				}
+			}
+		};
+
+		const lightData = {
+			datasets: sourceChart.data.datasets.map((ds, idx) => ({
+				...ds,
+				data: ds.data ? ds.data.map(pt => ({ ...pt })) : [],
+				// 第 0 條線是 Normal 包絡線，強制改為深色
+				borderColor: idx === 0 ? '#111111' : ds.borderColor
+			}))
+		};
+
+		const tempChart = new Chart(tmpCtx, {
+			type: sourceChart.config.type,
+			data: lightData,
+			options: lightOptions
+		});
+		const dataUrl = tmpCanvas.toDataURL('image/png');
+		tempChart.destroy();
+		return dataUrl;
+	}
+
 	container.querySelector('.apex-wb-btn-export').addEventListener('click', async () => {
 		if (!confirmIfWarning()) return;
 		const btn = container.querySelector('.apex-wb-btn-export');
@@ -1610,6 +1672,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 		btn.disabled = true;
 
 		try {
+			// 先在記憶體中畫一張淺色版圖表圖片
+			const lightChartDataUrl = renderLightChartImage(chart);
+
 			const canvas = await window.html2canvas(container, {
 				scale: 2,
 				backgroundColor: '#ffffff',
@@ -1619,11 +1684,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 					el.classList.contains('apex-wb-btn-print')
 				),
 				onclone: (clonedDoc) => {
-					// 只修改「克隆出來用來截圖的隱藏網頁」，完全不影響原本畫面
+					// 1. 強制克隆文件為淺色主題
 					clonedDoc.documentElement.setAttribute('data-theme', 'light');
 					clonedDoc.documentElement.classList.remove('dark');
 					clonedDoc.body.classList.remove('dark');
 
+					// 2. 注入淺色樣式
 					const style = clonedDoc.createElement('style');
 					style.textContent = `
 						.apex-wb-container,
@@ -1664,6 +1730,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 						}
 					`;
 					clonedDoc.head.appendChild(style);
+
+					// 3. 把克隆畫面中的圖表 canvas 替換成剛畫好的淺色圖表圖片
+					const clonedCanvas = clonedDoc.querySelector('.wb-chart');
+					if (clonedCanvas && clonedCanvas.parentNode) {
+						const img = clonedDoc.createElement('img');
+						img.src = lightChartDataUrl;
+						img.style.width = '100%';
+						img.style.height = '100%';
+						img.style.objectFit = 'contain';
+						clonedCanvas.parentNode.replaceChild(img, clonedCanvas);
+					}
 				}
 			});
 
