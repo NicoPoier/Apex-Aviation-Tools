@@ -1342,6 +1342,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <label>Observer (kg)
                     <input type="number" step="0.1" min="0" class="wb-observer apex-wb-weight-input" placeholder="0.0">
                 </label>
+                <label>Bags (kg)
+                    <input type="number" step="0.1" min="0" class="wb-bags apex-wb-weight-input" placeholder="0.0">
+                </label>
                 <div style="display:inline-flex;gap:8px;">
 					<button type="button" class="apex-wb-btn-export">Export PDF</button>
 					<button type="button" class="apex-wb-btn-print">Print Form</button>
@@ -1409,6 +1412,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const instructorSelect = container.querySelector('.wb-instructor');
         const studentInput = container.querySelector('.wb-student');
         const observerInput = container.querySelector('.wb-observer');
+		const bagsInput = container.querySelector('.wb-bags');
         const frontHint = container.querySelector('.wb-front-hint');
         const rearHint = container.querySelector('.wb-rear-hint');
         const alertBox = container.querySelector('.apex-wb-alerts');
@@ -1503,6 +1507,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 			instructorWeight: instructorSelect.value || '',
 			studentWeight: studentInput.value || '',
 			observerWeight: observerInput.value || '',
+			bagsWeight: bagsInput?.value || '',
 			rows: inputs.reduce((acc, el) => {
 				const k = el.dataset.key;
 				const isTrip = k === 'trip_fuel' || k === 'trip_main' || k === 'trip_aux';
@@ -1640,7 +1645,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 				{ text: s.instructorName, x: 405, y: 102 },
 				{ text: s.instructorWeight, x: 545, y: 102 },
 				{ text: s.studentWeight, x: 545, y: 83 },
-				{ text: s.observerWeight, x: 545, y: 65 }
+				{ text: s.observerWeight, x: 545, y: 65 },
+				{ text: s.bagsWeight, x: 545, y: 47 }
 			]
 		},
 		da42: {
@@ -1724,7 +1730,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 				{ text: s.instructorName, x: 405, y: 102 },
 				{ text: s.instructorWeight, x: 545, y: 102 },
 				{ text: s.studentWeight, x: 545, y: 83 },
-				{ text: s.observerWeight, x: 545, y: 65 }
+				{ text: s.observerWeight, x: 545, y: 65 },
+				{ text: s.bagsWeight, x: 545, y: 47 }
 			]
 		}
 	};
@@ -2179,12 +2186,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         function syncRearSeats() {
             if (rearManual) return;
             const obsW = parseFloat(observerInput.value);
-            if (isNaN(obsW) || observerInput.value === '') {
+            const bagsW = parseFloat(bagsInput?.value);
+            const hasObs = !isNaN(obsW) && observerInput.value !== '';
+            const hasBags = !isNaN(bagsW) && bagsInput && bagsInput.value !== '';
+
+            if (!hasObs && !hasBags) {
                 rearHint.textContent = '';
                 return;
             }
-            rearSeatInput.value = obsW.toFixed(1);
-            rearHint.textContent = `Rear: Observer ${obsW.toFixed(1)} kg`;
+            const total = (hasObs ? obsW : 0) + (hasBags ? bagsW : 0);
+            rearSeatInput.value = total.toFixed(1);
+
+            const parts = [];
+            if (hasObs) parts.push(`Observer ${obsW.toFixed(1)}`);
+            if (hasBags) parts.push(`Bags ${bagsW.toFixed(1)}`);
+            rearHint.textContent = `Rear: ${parts.join(' + ')} kg`;
         }
 
         function validateLimits(ac, totals) {
@@ -3053,6 +3069,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             syncRearSeats();
             calculate();
         });
+		
+		if (bagsInput) {
+            bagsInput.addEventListener('input', () => {
+                rearManual = false;
+                syncRearSeats();
+                calculate();
+            });
+        }
 
         frontSeatInput.addEventListener('input', () => {
             frontManual = true;
