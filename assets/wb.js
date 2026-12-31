@@ -1342,7 +1342,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <label>Observer (kg)
                     <input type="number" step="0.1" min="0" class="wb-observer apex-wb-weight-input" placeholder="0.0">
                 </label>
-                <button type="button" class="apex-wb-btn-export">Export / Print</button>
+                <div style="display:inline-flex;gap:8px;">
+					<button type="button" class="apex-wb-btn-export">Export PDF</button>
+					<button type="button" class="apex-wb-btn-print">Print Form</button>
+				</div>
             </div>
             <div class="apex-wb-badges">
                 <span class="apex-wb-badge wb-fuel-tank">Fuel Tank: -</span>
@@ -1427,15 +1430,219 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let frontManual = false;
         let rearManual = false;
+		function confirmIfWarning() {
+			if (alertBox.style.display === 'block') {
+				return window.confirm('目前有 AFM 上限或燃油警告，確定要繼續匯出 / 列印嗎？');
+			}
+			return true;
+		}
 
-        container.querySelector('.apex-wb-btn-export').addEventListener('click', () => {
-            if (alertBox.style.display === 'block') {
-                const proceed = window.confirm('目前有 AFM 上限或燃油警告，確定要繼續列印 / 匯出嗎？');
-                if (!proceed) return;
-            }
-            window.print();
-        });
+	container.querySelector('.apex-wb-btn-export').addEventListener('click', async () => {
+		if (!confirmIfWarning()) return;
+		const btn = container.querySelector('.apex-wb-btn-export');
+		const oldText = btn.textContent;
+		btn.textContent = 'Generating...';
+		btn.disabled = true;
 
+		const prevTheme = document.documentElement.getAttribute('data-theme');
+		document.documentElement.setAttribute('data-theme', 'light');
+		applyChartTheme();
+		await new Promise(r => setTimeout(r, 80)); // 等 Canvas 重繪
+
+		try {
+			const canvas = await window.html2canvas(container, {
+				scale: 2,
+				backgroundColor: '#ffffff',
+				useCORS: true,
+				ignoreElements: (el) => el.classList && (
+					el.classList.contains('apex-wb-btn-export') ||
+					el.classList.contains('apex-wb-btn-print')
+				)
+			});
+
+			const { jsPDF } = window.jspdf;
+			const imgData = canvas.toDataURL('image/jpeg', 0.95);
+			// 依寬高比自動決定直向或橫向，強制縮放至單頁 A4
+			const orientation = canvas.width > canvas.height ? 'l' : 'p';
+			const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
+			const pageW = pdf.internal.pageSize.getWidth();
+			const pageH = pdf.internal.pageSize.getHeight();
+			const margin = 8;
+			const maxW = pageW - margin * 2;
+			const maxH = pageH - margin * 2;
+
+			const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+			const w = canvas.width * ratio;
+			const h = canvas.height * ratio;
+			const x = (pageW - w) / 2;
+			const y = (pageH - h) / 2;
+
+			pdf.addImage(imgData, 'JPEG', x, y, w, h);
+			const ac = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
+			pdf.save(`WB_${ac.tail_number}_${new Date().toISOString().slice(0, 10)}.pdf`);
+		} catch (err) {
+			alert('匯出 PDF 失敗：' + err.message);
+		} finally {
+			if (prevTheme) document.documentElement.setAttribute('data-theme', prevTheme);
+			else document.documentElement.removeAttribute('data-theme');
+			applyChartTheme();
+			btn.textContent = oldText;
+			btn.disabled = false;
+		}
+	});
+
+	// 統一收集目前畫面所有計算結果
+	function collectFormSnapshot() {
+		const ac = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
+		const getVal = (key) => {
+			const el = container.querySelector(`.wb-input[data-key="${key}"]`);
+			return el && !el.disabled ? (parseFloat(el.value) || 0) : 0;
+		};
+		const getTxt = (sel) => container.querySelector(sel)?.textContent.trim() || '';
+		const instOpt = instructorSelect.selectedOptions[0];
+		const instName = instructorSelect.value ? instOpt.textContent.split('(')[0].trim() : '';
+
+		return {
+			date: new Date().toISOString().slice(0, 10),
+			tail: ac.tail_number,
+			emptyMass: getTxt('.wb-empty-mass'),
+			emptyArm: getTxt('.wb-empty-arm'),
+			emptyMoment: getTxt('.wb-empty-moment'),
+			zfwMass: getTxt('.wb-zfw-mass'),
+			zfwCg: getTxt('.wb-zfw-cg'),
+			zfwMoment: getTxt('.wb-zfw-moment'),
+			towMass: getTxt('.wb-tow-mass'),
+			towCg: getTxt('.wb-tow-cg'),
+			towMoment: getTxt('.wb-tow-moment'),
+			ldwMass: getTxt('.wb-ldw-mass'),
+			ldwCg: getTxt('.wb-ldw-cg'),
+			ldwMoment: getTxt('.wb-ldw-moment'),
+			instructorName: instName,
+			instructorWeight: instructorSelect.value || '',
+			studentWeight: studentInput.value || '',
+			observerWeight: observerInput.value || '',
+			rows: inputs.reduce((acc, el) => {
+				const k = el.dataset.key;
+				acc[k] = {
+					mass: el.disabled ? '0' : (el.value || '0'),
+					moment: getTxt(`.wb-moment[data-for="${k}"]`)
+				};
+				return acc;
+			}, {}),
+			perf: type === 'da42' ? {
+				to: getTxt('.wb42-out-to'),
+				aeo: getTxt('.wb42-out-aeo'),
+				oei: `${getTxt('.wb42-out-oei0')} | ${getTxt('.wb42-out-oei1')} | ${getTxt('.wb42-out-oei2')}`,
+				ldg: getTxt('.wb42-out-ldg'),
+				as: getTxt('.wb42-out-as')
+			} : {
+				to: getTxt('.wb-perf-to'),
+				icl: getTxt('.wb-perf-icl'),
+				ccl: getTxt('.wb-perf-ccl'),
+				ldg: getTxt('.wb-perf-ldg'),
+				as: getTxt('.wb-perf-as')
+			}
+		};
+	}
+
+	// 兩份官方 PDF 的欄位座標表 (原點在左下角，首次套用請微調 x, y)
+	const PDF_TEMPLATES = {
+		da40: {
+			file: 'da40_wb_template.pdf',
+			// x, y 依實際頁面寬高微調；可開啟 showGrid = true 檢視座標
+			fields: (s) => [
+				{ text: s.date, x: 460, y: 760 },
+				{ text: s.tail, x: 105, y: 705 },
+				{ text: s.emptyMass, x: 185, y: 650 },
+				{ text: s.emptyArm, x: 255, y: 650 },
+				{ text: s.emptyMoment, x: 325, y: 650 },
+				{ text: s.rows.front_seats.mass, x: 185, y: 628 },
+				{ text: s.rows.front_seats.moment, x: 325, y: 628 },
+				{ text: s.zfwMass, x: 185, y: 495 },
+				{ text: s.zfwCg, x: 255, y: 495 },
+				{ text: s.zfwMoment, x: 325, y: 495 },
+				{ text: s.towMass, x: 185, y: 428 },
+				{ text: s.towCg, x: 255, y: 428 },
+				{ text: s.towMoment, x: 325, y: 428 },
+				{ text: s.ldwMass, x: 185, y: 382 },
+				{ text: s.ldwCg, x: 255, y: 382 },
+				{ text: s.ldwMoment, x: 325, y: 382 },
+				{ text: s.perf.to, x: 120, y: 260 },
+				{ text: s.perf.icl, x: 120, y: 235 },
+				{ text: s.perf.ccl, x: 120, y: 210 },
+				{ text: s.perf.ldg, x: 120, y: 185 },
+				{ text: s.perf.as, x: 120, y: 160 }
+			]
+		},
+		da42: {
+			file: 'da42_wb_template.pdf',
+			fields: (s) => [
+				{ text: s.date, x: 460, y: 760 },
+				{ text: s.tail, x: 105, y: 705 },
+				{ text: s.emptyMass, x: 185, y: 650 },
+				{ text: s.emptyArm, x: 255, y: 650 },
+				{ text: s.emptyMoment, x: 325, y: 650 },
+				{ text: s.rows.front_seats.mass, x: 185, y: 628 },
+				{ text: s.rows.front_seats.moment, x: 325, y: 628 },
+				{ text: s.zfwMass, x: 185, y: 495 },
+				{ text: s.zfwCg, x: 255, y: 495 },
+				{ text: s.zfwMoment, x: 325, y: 495 },
+				{ text: s.towMass, x: 185, y: 428 },
+				{ text: s.towCg, x: 255, y: 428 },
+				{ text: s.towMoment, x: 325, y: 428 },
+				{ text: s.ldwMass, x: 185, y: 382 },
+				{ text: s.ldwCg, x: 255, y: 382 },
+				{ text: s.ldwMoment, x: 325, y: 382 },
+				{ text: s.perf.to, x: 120, y: 260 },
+				{ text: s.perf.aeo, x: 120, y: 235 },
+				{ text: s.perf.oei, x: 120, y: 210 },
+				{ text: s.perf.ldg, x: 120, y: 185 },
+				{ text: s.perf.as, x: 120, y: 160 }
+			]
+		}
+	};
+
+	container.querySelector('.apex-wb-btn-print').addEventListener('click', async () => {
+		if (!confirmIfWarning()) return;
+		const btn = container.querySelector('.apex-wb-btn-print');
+		btn.disabled = true;
+
+		try {
+			const tpl = PDF_TEMPLATES[type];
+			const base = (window.APEX_WB_ASSETS_URL || '').replace(/\/$/, '');
+			const url = base ? `${base}/${tpl.file}` : `assets/${tpl.file}`;
+			const existingPdfBytes = await fetch(url).then(r => {
+				if (!r.ok) throw new Error(`找不到模板 ${tpl.file}`);
+				return r.arrayBuffer();
+			});
+
+			const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+			const pdfDoc = await PDFDocument.load(existingPdfBytes);
+			const page = pdfDoc.getPages()[0];
+			const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+			const snap = collectFormSnapshot();
+			for (const f of tpl.fields(snap)) {
+				if (!f.text) continue;
+				page.drawText(String(f.text), {
+					x: f.x,
+					y: f.y,
+					size: 8.5,
+					font,
+					color: rgb(0, 0, 0)
+				});
+			}
+
+			const pdfBytes = await pdfDoc.save();
+			const blobUrl = URL.createObjectURL(new Blob([pdfBytes], { type: 'application/pdf' }));
+			window.open(blobUrl, '_blank');
+		} catch (err) {
+			alert('產生官方表格 PDF 失敗：' + err.message);
+		} finally {
+			btn.disabled = false;
+		}
+	});
+	
         const chart = new Chart(ctx, {
             type: 'scatter',
             data: {
