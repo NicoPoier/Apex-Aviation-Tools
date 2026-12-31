@@ -3236,7 +3236,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 			});
 		}}
 		
-		const fcBox = container.querySelector('.apex-wb-fuel-calc');
+			const fcBox = container.querySelector('.apex-wb-fuel-calc');
             if (fcBox) {
                 fcBox.style.color = textColor;
                 fcBox.style.borderColor = isDark ? '#334155' : '#cbd5e1';
