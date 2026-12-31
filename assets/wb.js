@@ -1554,31 +1554,31 @@ document.addEventListener('DOMContentLoaded', async () => {
 			file: 'da42_wb_template.pdf',
 			fields: (s) => [
 				// 頂部標題欄 (Date / Tail Number)
-				{ text: s.date, x: 95, y: 531 },
-				{ text: s.tail, x: 295, y: 531 },
+				{ text: s.date, x: 100, y: 535 },
+				{ text: s.tail, x: 295, y: 535 },
 
 				// W&B 主表格 - Empty Mass
-				{ text: s.emptyMass, x: 152, y: 482 },
-				{ text: s.emptyArm, x: 218, y: 482 },
-				{ text: s.emptyMoment, x: 325, y: 482 },
+				{ text: s.emptyMass, x: 152, y: 485 },
+				{ text: s.emptyArm, x: 218, y: 485 },
+				{ text: s.emptyMoment, x: 325, y: 485 },
 
 				// W&B 主表格 - Payload
-				{ text: s.rows.front_seats?.mass, x: 152, y: 465 },
-				{ text: s.rows.front_seats?.moment, x: 325, y: 465 },
-				{ text: s.rows.rear_seats?.mass, x: 152, y: 448 },
-				{ text: s.rows.rear_seats?.moment, x: 325, y: 448 },
-				{ text: s.rows.nose_bag?.mass, x: 152, y: 431 },
-				{ text: s.rows.nose_bag?.moment, x: 325, y: 431 },
-				{ text: s.rows.cabin_bag?.mass, x: 152, y: 414 },
-				{ text: s.rows.cabin_bag?.moment, x: 325, y: 414 },
-				{ text: s.rows.ext_bag?.mass, x: 152, y: 397 },
-				{ text: s.rows.ext_bag?.moment, x: 325, y: 397 },
+				{ text: s.rows.front_seats?.mass, x: 152, y: 467 },
+				{ text: s.rows.front_seats?.moment, x: 325, y: 467 },
+				{ text: s.rows.rear_seats?.mass, x: 152, y: 449 },
+				{ text: s.rows.rear_seats?.moment, x: 325, y: 449 },
+				{ text: s.rows.nose_bag?.mass, x: 152, y: 432 },
+				{ text: s.rows.nose_bag?.moment, x: 325, y: 432 },
+				{ text: s.rows.cabin_bag?.mass, x: 152, y: 415 },
+				{ text: s.rows.cabin_bag?.moment, x: 325, y: 415 },
+				{ text: s.rows.ext_bag?.mass, x: 152, y: 398 },
+				{ text: s.rows.ext_bag?.moment, x: 325, y: 398 },
 				{ text: s.rows.de_ice?.mass, x: 152, y: 380 },
 				{ text: s.rows.de_ice?.moment, x: 325, y: 380 },
 
 				// Zero Fuel Mass (ZFW)
 				{ text: s.zfwMass, x: 152, y: 363 },
-				{ text: s.zfwCg, x: 218, y: 363 },
+				{ text: s.zfwCg, x: 250, y: 363 },
 				{ text: s.zfwMoment, x: 325, y: 363 },
 
 				// Main / Aux Fuel (Taxi Fuel 表格已印刷 -1.28 / -3.366)
@@ -1589,26 +1589,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 				// Takeoff Mass (TOW)
 				{ text: s.towMass, x: 152, y: 294 },
-				{ text: s.towCg, x: 218, y: 294 },
+				{ text: s.towCg, x: 250, y: 294 },
 				{ text: s.towMoment, x: 325, y: 294 },
 
 				// Trip Fuel Used (Main / Aux)
-				{ text: s.rows.trip_main?.mass, x: 152, y: 277 },
-				{ text: s.rows.trip_main?.moment, x: 325, y: 277 },
+				{ text: s.rows.trip_main?.mass, x: 160, y: 277 },
+				{ text: s.rows.trip_main?.moment, x: 340, y: 277 },
 				{ text: s.rows.trip_aux?.mass, x: 152, y: 260 },
 				{ text: s.rows.trip_aux?.moment, x: 325, y: 260 },
 
 				// Landing Mass (LDW)
 				{ text: s.ldwMass, x: 152, y: 243 },
-				{ text: s.ldwCg, x: 218, y: 243 },
+				{ text: s.ldwCg, x: 250, y: 243 },
 				{ text: s.ldwMoment, x: 325, y: 243 },
 
 				// 下方 Performance 區
-				{ text: s.perf.to, x: 168, y: 201 },
+				{ text: s.perf.to, x: 200, y: 201 },
 				{ text: s.perf.aeo, x: 168, y: 183 },
 				{ text: s.perf.oei, x: 168, y: 165 },
-				{ text: s.perf.ldg, x: 168, y: 147 },
-				{ text: s.perf.as, x: 168, y: 129 }
+				{ text: s.perf.ldg, x: 200, y: 147 },
+				{ text: s.perf.as, x: 200, y: 131 }
 			]
 		}
 	};
@@ -1825,7 +1825,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 			const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 			
 			// ===== 暫時開啟座標格線（對齊完成後整段刪除或改 false）=====
-			const DEBUG_GRID = true;
+			const DEBUG_GRID = false）;
 			if (DEBUG_GRID) {
 				const { width, height } = page.getSize();
 				const gridColor = rgb(0.85, 0.2, 0.2);
