@@ -1402,14 +1402,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </tbody>
                     </table>
                 </div>
-                <div class="apex-wb-chart-box" style="display:flex;flex-direction:column;gap:12px;">
-                    <div style="position:relative;flex:1;min-height:260px;">
+                <div class="apex-wb-chart-box" style="display:flex;flex-direction:column;gap:12px;height:auto;">
+                    <div style="position:relative;height:280px;width:100%;">
                         <canvas class="wb-chart"></canvas>
                     </div>
                     <div class="apex-wb-fuel-calc" style="border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;font-size:12px;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;flex-wrap:wrap;gap:6px;">
+                        <div class="wb-fc-header" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid #cbd5e1;flex-wrap:wrap;gap:6px;">
                             <span style="font-weight:700;">Fuel Calculations</span>
-                            <select class="wb-fc-mode" style="font-size:11px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;">
+                            <select class="wb-fc-mode" style="font-size:11px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:4px;">
                                 ${type === 'da42'
                                     ? `<option value="local">Local - 60% @ 10.4 GPH (2 Engines)</option>
                                        <option value="pattern">Traffic Pattern - 55% @ 9.6 GPH (2 Engines)</option>`
@@ -1418,9 +1418,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 }
                             </select>
                         </div>
-                        <table style="width:100%;border-collapse:collapse;text-align:center;">
+                        <table style="width:100%;border-collapse:collapse;text-align:center;margin:0;">
                             <thead>
-                                <tr style="background:#f8fafc;">
+                                <tr>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:16%;"></th>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Trip<br><span style="font-weight:400;font-size:10px;">(Block Time)</span></th>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Reserve<br><span style="font-weight:400;font-size:10px;">(45 min)</span></th>
@@ -1432,18 +1432,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <tr>
                                     <td style="padding:4px;border:1px solid #cbd5e1;font-weight:600;">Time</td>
                                     <td style="padding:4px;border:1px solid #cbd5e1;">
-                                        <input type="number" step="0.1" min="0" class="wb-fc-time" value="1.5" placeholder="hr" style="width:52px;text-align:center;padding:2px;border:1px solid #cbd5e1;border-radius:4px;"> hr
+                                        <input type="number" step="0.1" min="0" class="wb-fc-time" value="1.5" placeholder="hr" style="width:48px;text-align:center;padding:2px;border:1px solid #cbd5e1;border-radius:4px;"> hr
                                     </td>
-                                    <td style="padding:4px;border:1px solid #cbd5e1;background:#e2e8f0;"></td>
-                                    <td style="padding:4px;border:1px solid #cbd5e1;background:#e2e8f0;"></td>
-                                    <td style="padding:4px;border:1px solid #cbd5e1;background:#e2e8f0;"></td>
+                                    <td class="wb-fc-disabled" style="padding:4px;border:1px solid #cbd5e1;"></td>
+                                    <td class="wb-fc-disabled" style="padding:4px;border:1px solid #cbd5e1;"></td>
+                                    <td class="wb-fc-disabled" style="padding:4px;border:1px solid #cbd5e1;"></td>
                                 </tr>
                                 <tr>
                                     <td style="padding:4px;border:1px solid #cbd5e1;font-weight:600;">USG</td>
                                     <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-trip-usg">-</td>
                                     <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-res-usg">-</td>
                                     <td style="padding:4px;border:1px solid #cbd5e1;">
-                                        <input type="number" step="0.1" min="0" class="wb-fc-extra-usg" value="0" style="width:58px;text-align:center;padding:2px;border:1px solid #cbd5e1;border-radius:4px;">
+                                        <input type="number" step="0.1" min="0" class="wb-fc-extra-usg" value="0" style="width:52px;text-align:center;padding:2px;border:1px solid #cbd5e1;border-radius:4px;">
                                     </td>
                                     <td style="padding:4px;border:1px solid #cbd5e1;font-weight:700;" class="wb-fc-min-usg">-</td>
                                 </tr>
@@ -3237,20 +3237,36 @@ document.addEventListener('DOMContentLoaded', async () => {
 		}}
 		
 		const fcBox = container.querySelector('.apex-wb-fuel-calc');
-        if (fcBox) {
-            fcBox.style.color = textColor;
-            fcBox.style.borderColor = isDark ? '#334155' : '#cbd5e1';
-            fcBox.querySelectorAll('div, th, td').forEach(el => {
-                el.style.borderColor = isDark ? '#334155' : '#cbd5e1';
-                if (isDark) {
-                    const bg = el.style.backgroundColor || el.style.background;
-                    if (bg === 'rgb(241, 245, 249)' || bg === '#f1f5f9') el.style.backgroundColor = '#1e293b';
-                    else if (bg === 'rgb(248, 250, 252)' || bg === '#f8fafc') el.style.backgroundColor = '#0f172a';
-                    else if (bg === 'rgb(226, 232, 240)' || bg === '#e2e8f0') el.style.backgroundColor = '#334155';
-                } else {
-                    el.style.removeProperty('background-color');
-                }
-            });
+            if (fcBox) {
+                fcBox.style.color = textColor;
+                fcBox.style.borderColor = isDark ? '#334155' : '#cbd5e1';
+                fcBox.style.backgroundColor = isDark ? '#0f172a' : '#ffffff';
+
+                fcBox.querySelectorAll('.wb-fc-header').forEach(el => {
+                    el.style.backgroundColor = isDark ? '#1e293b' : '#f1f5f9';
+                    el.style.borderColor = isDark ? '#334155' : '#cbd5e1';
+                    el.style.color = textColor;
+                });
+                fcBox.querySelectorAll('th').forEach(el => {
+                    el.style.backgroundColor = isDark ? '#0f172a' : '#f8fafc';
+                    el.style.borderColor = isDark ? '#334155' : '#cbd5e1';
+                    el.style.color = textColor;
+                });
+                fcBox.querySelectorAll('td').forEach(el => {
+                    el.style.borderColor = isDark ? '#334155' : '#cbd5e1';
+                    el.style.color = textColor;
+                    if (el.classList.contains('wb-fc-disabled')) {
+                        el.style.backgroundColor = isDark ? '#334155' : '#e2e8f0';
+                    } else {
+                        el.style.backgroundColor = isDark ? '#0f172a' : '#ffffff';
+                    }
+                });
+                fcBox.querySelectorAll('input, select').forEach(ctrl => {
+                    ctrl.style.backgroundColor = isDark ? '#0b1220' : '#ffffff';
+                    ctrl.style.color = textColor;
+                    ctrl.style.borderColor = isDark ? '#475569' : '#cbd5e1';
+                });
+            }
         }
 
         // Fuel Calculations 自動計算
