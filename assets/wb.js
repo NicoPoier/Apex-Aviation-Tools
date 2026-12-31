@@ -1463,11 +1463,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 		// 把 "UP 90 / APP 85 KIAS" 或 "TOW 75 / LDW 74 KIAS" 拆成兩個純數字 ["90", "85"]
 		const splitSpeedPair = (str) => {
 			if (!str) return ['', ''];
-			const parts = str.split('/').map(p => {
-				const m = p.match(/\d+(\.\d+)?/);
-				return m ? m[0] : '';
-			});
-			return [parts[0] || '', parts[1] || ''];
+			const nums = str.match(/\d+(\.\d+)?/g) || [];
+			return [nums[0] || '', nums[1] || ''];
 		};
 		// 單一速度只留純數字（例如 "64 KIAS" -> "64"）
 		const singleSpeed = (str) => {
