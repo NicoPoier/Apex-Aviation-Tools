@@ -1610,12 +1610,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 		btn.disabled = true;
 
 		try {
-			// 先暫時把 Chart.js 切換為淺色配色再截圖
-			const prevTheme = document.documentElement.getAttribute('data-theme');
-			document.documentElement.setAttribute('data-theme', 'light');
-			applyChartTheme();
-			await new Promise(r => setTimeout(r, 80));
-
 			const canvas = await window.html2canvas(container, {
 				scale: 2,
 				backgroundColor: '#ffffff',
@@ -1625,12 +1619,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 					el.classList.contains('apex-wb-btn-print')
 				),
 				onclone: (clonedDoc) => {
-					// 1. 強制克隆文件為淺色主題
+					// 只修改「克隆出來用來截圖的隱藏網頁」，完全不影響原本畫面
 					clonedDoc.documentElement.setAttribute('data-theme', 'light');
 					clonedDoc.documentElement.classList.remove('dark');
 					clonedDoc.body.classList.remove('dark');
 
-					// 2. 注入最高優先權的淺色列印樣式，徹底覆蓋任何暗色 CSS
 					const style = clonedDoc.createElement('style');
 					style.textContent = `
 						.apex-wb-container,
@@ -1673,11 +1666,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 					clonedDoc.head.appendChild(style);
 				}
 			});
-
-			// 還原原本頁面主題
-			if (prevTheme) document.documentElement.setAttribute('data-theme', prevTheme);
-			else document.documentElement.removeAttribute('data-theme');
-			applyChartTheme();
 
 			const { jsPDF } = window.jspdf;
 			const imgData = canvas.toDataURL('image/jpeg', 0.95);
