@@ -1184,7 +1184,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const r = (v) => Math.round(v);
 
         if (type === 'da40' && cfg.vspeed_tables) {
-            title.textContent = 'DA40-NG V-Speeds (KIAS)';
+            title.textContent = 'DA40-NG V-Speeds';
             const t = cfg.vspeed_tables;
             const vr = r(interpLinear(t.vr, towMass, extrapolate));
             const v50 = r(interpLinear(t.v50, towMass, extrapolate));
@@ -1256,7 +1256,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const vmcaUp = r(interpLinear(p.vmca_table.up, towMass, extrapolate));
         const vmcaApp = r(interpLinear(p.vmca_table.app, towMass, extrapolate));
 
-        title.textContent = `DA42-NG V-Speeds (${tailKey} · ${p.afm_rev}) | Vo: LDW | Vs: TOW`;
+        title.textContent = `DA42-NG/VI V-Speeds`;
 
         left.innerHTML = renderVspeedItems([
             { label: 'Vr', value: `UP ${vrUp} / APP ${vrApp} KIAS`, sub: `TOW ${r(towMass)} kg (2 configs)` },
