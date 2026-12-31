@@ -1635,6 +1635,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 				{ text: s.vspeeds.vs_up, x: 745, y: 181 },
 				{ text: s.vspeeds.vs_to, x: 745, y: 163 },
 				{ text: s.vspeeds.vso, x: 745, y: 145 }
+				
+				// Instructor / Student / Observer (DA40 與 DA42 下方表格位置相同)
+				{ text: s.instructorName, x: 405, y: 102 },
+				{ text: s.instructorWeight, x: 545, y: 102 },
+				{ text: s.studentWeight, x: 545, y: 83 },
+				{ text: s.observerWeight, x: 545, y: 65 },
 			]
 		},
 		da42: {
@@ -1713,6 +1719,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 				{ text: s.vspeeds.vso, x: 748, y: 147 },
 				{ text: s.vspeeds.vmcaUp, x: 738, y: 129 },
 				{ text: s.vspeeds.vmcaApp, x: 776, y: 129 }
+				
+				// Instructor / Student / Observer (DA40 與 DA42 下方表格位置相同)
+				{ text: s.instructorName, x: 405, y: 102 },
+				{ text: s.instructorWeight, x: 545, y: 102 },
+				{ text: s.studentWeight, x: 545, y: 83 },
+				{ text: s.observerWeight, x: 545, y: 65 },
 			]
 		}
 	};
@@ -1957,6 +1969,71 @@ document.addEventListener('DOMContentLoaded', async () => {
 					color: rgb(0, 0, 0)
 				});
 			}
+			
+			// ===== 將 ZFW / TOW / LDW 畫進右側 CG Envelope 圖表 =====
+			const CG_BOX = {
+				da40: {
+					// PDF 上 CG 圖表框的四條邊界座標 (原點左下角，單位 pt)
+					xMin: 2.40, xMax: 2.56,
+					yMin: 940,  yMax: 1310,
+					left: 484,  right: 726,
+					bottom: 277, top: 472
+				},
+				da42: {
+					xMin: 2.35, xMax: 2.50,
+					yMin: 1450, yMax: 2000,
+					left: 484,  right: 738,
+					bottom: 274, top: 465
+				}
+			}[type];
+
+			if (CG_BOX) {
+				const toPdfXY = (cgVal, massVal) => {
+					const cg = parseFloat(cgVal);
+					const mass = parseFloat(massVal);
+					if (!Number.isFinite(cg) || !Number.isFinite(mass)) return null;
+					const px = CG_BOX.left + ((cg - CG_BOX.xMin) / (CG_BOX.xMax - CG_BOX.xMin)) * (CG_BOX.right - CG_BOX.left);
+					const py = CG_BOX.bottom + ((mass - CG_BOX.yMin) / (CG_BOX.yMax - CG_BOX.yMin)) * (CG_BOX.top - CG_BOX.bottom);
+					return { x: px, y: py };
+				};
+
+				const pts = [
+					{ label: 'ZFW', p: toPdfXY(snap.zfwCg, snap.zfwMass), color: rgb(0.90, 0.32, 0.29) }, // 紅
+					{ label: 'TOW', p: toPdfXY(snap.towCg, snap.towMass), color: rgb(0.85, 0.51, 0.17) }, // 橘
+					{ label: 'LDW', p: toPdfXY(snap.ldwCg, snap.ldwMass), color: rgb(0.18, 0.64, 0.31) }  // 綠
+				].filter(item => item.p);
+
+				// 1. 先畫連線 (ZFW -> TOW -> LDW)
+				for (let i = 0; i < pts.length - 1; i++) {
+					page.drawLine({
+						start: pts[i].p,
+						end: pts[i + 1].p,
+						thickness: 1,
+						color: rgb(0.2, 0.2, 0.2),
+						opacity: 0.6
+					});
+				}
+
+				// 2. 再畫彩色圓點與小標籤
+				pts.forEach((item, idx) => {
+					page.drawCircle({
+						x: item.p.x,
+						y: item.p.y,
+						size: 3.2,
+						color: item.color,
+						borderColor: rgb(1, 1, 1),
+						borderWidth: 0.6
+					});
+					page.drawText(item.label, {
+						x: item.p.x + 4,
+						y: item.p.y + (idx === 1 ? 3 : -3), // 避免標籤重疊
+						size: 5.5,
+						font,
+						color: item.color
+					});
+				});
+			}
+			// ==========================================================
 
 			const pdfBytes = await pdfDoc.save();
 			const blobUrl = URL.createObjectURL(new Blob([pdfBytes], { type: 'application/pdf' }));
