@@ -1758,6 +1758,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 			const pdfDoc = await PDFDocument.load(existingPdfBytes);
 			const page = pdfDoc.getPages()[0];
 			const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+			
+			// ===== 暫時開啟座標格線（對齊完成後整段刪除或改 false）=====
+			const DEBUG_GRID = true;
+			if (DEBUG_GRID) {
+				const { width, height } = page.getSize();
+				const gridColor = rgb(0.85, 0.2, 0.2);
+				for (let x = 0; x <= width; x += 50) {
+					page.drawLine({ start: { x, y: 0 }, end: { x, y: height }, thickness: 0.4, color: gridColor, opacity: 0.4 });
+					page.drawText(String(x), { x: x + 2, y: 8, size: 6, font, color: gridColor });
+					page.drawText(String(x), { x: x + 2, y: height - 12, size: 6, font, color: gridColor });
+				}
+				for (let y = 0; y <= height; y += 20) {
+					page.drawLine({ start: { x: 0, y }, end: { x: width, y }, thickness: 0.3, color: gridColor, opacity: 0.35 });
+					page.drawText(String(y), { x: 4, y: y + 2, size: 6, font, color: gridColor });
+					page.drawText(String(y), { x: width - 22, y: y + 2, size: 6, font, color: gridColor });
+				}
+			}
+			// ================================================================
 
 			const snap = collectFormSnapshot();
 			for (const f of tpl.fields(snap)) {
