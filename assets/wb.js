@@ -1491,59 +1491,124 @@ document.addEventListener('DOMContentLoaded', async () => {
 		};
 	}
 
-	// 兩份官方 PDF 的欄位座標表 (原點在左下角，首次套用請微調 x, y)
+	// 兩份官方 PDF 的欄位座標表 (原點在左下角，已依 A4 橫向紅線格線對齊)
 	const PDF_TEMPLATES = {
 		da40: {
 			file: 'da40_wb_template.pdf',
-			// x, y 依實際頁面寬高微調；可開啟 showGrid = true 檢視座標
 			fields: (s) => [
-				{ text: s.date, x: 460, y: 760 },
-				{ text: s.tail, x: 105, y: 705 },
-				{ text: s.emptyMass, x: 185, y: 650 },
-				{ text: s.emptyArm, x: 255, y: 650 },
-				{ text: s.emptyMoment, x: 325, y: 650 },
-				{ text: s.rows.front_seats.mass, x: 185, y: 628 },
-				{ text: s.rows.front_seats.moment, x: 325, y: 628 },
-				{ text: s.zfwMass, x: 185, y: 495 },
-				{ text: s.zfwCg, x: 255, y: 495 },
-				{ text: s.zfwMoment, x: 325, y: 495 },
-				{ text: s.towMass, x: 185, y: 428 },
-				{ text: s.towCg, x: 255, y: 428 },
-				{ text: s.towMoment, x: 325, y: 428 },
-				{ text: s.ldwMass, x: 185, y: 382 },
-				{ text: s.ldwCg, x: 255, y: 382 },
-				{ text: s.ldwMoment, x: 325, y: 382 },
-				{ text: s.perf.to, x: 120, y: 260 },
-				{ text: s.perf.icl, x: 120, y: 235 },
-				{ text: s.perf.ccl, x: 120, y: 210 },
-				{ text: s.perf.ldg, x: 120, y: 185 },
-				{ text: s.perf.as, x: 120, y: 160 }
+				// 頂部標題欄 (Date / Tail Number)
+				{ text: s.date, x: 95, y: 531 },
+				{ text: s.tail, x: 295, y: 531 },
+
+				// W&B 主表格 - Empty Mass
+				{ text: s.emptyMass, x: 152, y: 482 },
+				{ text: s.emptyArm, x: 218, y: 482 },
+				{ text: s.emptyMoment, x: 325, y: 482 },
+
+				// W&B 主表格 - Payload (Lever Arm 表格已有印刷)
+				{ text: s.rows.front_seats?.mass, x: 152, y: 465 },
+				{ text: s.rows.front_seats?.moment, x: 325, y: 465 },
+				{ text: s.rows.rear_seats?.mass, x: 152, y: 448 },
+				{ text: s.rows.rear_seats?.moment, x: 325, y: 448 },
+				{ text: s.rows.std_bag?.mass, x: 152, y: 431 },
+				{ text: s.rows.std_bag?.moment, x: 325, y: 431 },
+				{ text: s.rows.short_ext?.mass, x: 152, y: 414 },
+				{ text: s.rows.short_ext?.moment, x: 325, y: 414 },
+				{ text: s.rows.ext_fwd?.mass, x: 152, y: 397 },
+				{ text: s.rows.ext_fwd?.moment, x: 325, y: 397 },
+				{ text: s.rows.ext_aft?.mass, x: 152, y: 380 },
+				{ text: s.rows.ext_aft?.moment, x: 325, y: 380 },
+
+				// Zero Fuel Mass (ZFW)
+				{ text: s.zfwMass, x: 152, y: 363 },
+				{ text: s.zfwCg, x: 218, y: 363 },
+				{ text: s.zfwMoment, x: 325, y: 363 },
+
+				// Fuel Carried (Taxi Fuel 表格已印刷 -0.64 / -1.683)
+				{ text: s.rows.fuel_carried?.mass, x: 152, y: 345 },
+				{ text: s.rows.fuel_carried?.moment, x: 325, y: 345 },
+
+				// Takeoff Mass (TOW)
+				{ text: s.towMass, x: 152, y: 311 },
+				{ text: s.towCg, x: 218, y: 311 },
+				{ text: s.towMoment, x: 325, y: 311 },
+
+				// Trip Fuel Used
+				{ text: s.rows.trip_fuel?.mass, x: 152, y: 294 },
+				{ text: s.rows.trip_fuel?.moment, x: 325, y: 294 },
+
+				// Landing Mass (LDW)
+				{ text: s.ldwMass, x: 152, y: 277 },
+				{ text: s.ldwCg, x: 218, y: 277 },
+				{ text: s.ldwMoment, x: 325, y: 277 },
+
+				// 下方 Performance 區
+				{ text: s.perf.to, x: 168, y: 217 },
+				{ text: s.perf.icl, x: 168, y: 199 },
+				{ text: s.perf.ccl, x: 168, y: 181 },
+				{ text: s.perf.ldg, x: 168, y: 163 },
+				{ text: s.perf.as, x: 168, y: 145 }
 			]
 		},
 		da42: {
 			file: 'da42_wb_template.pdf',
 			fields: (s) => [
-				{ text: s.date, x: 460, y: 760 },
-				{ text: s.tail, x: 105, y: 705 },
-				{ text: s.emptyMass, x: 185, y: 650 },
-				{ text: s.emptyArm, x: 255, y: 650 },
-				{ text: s.emptyMoment, x: 325, y: 650 },
-				{ text: s.rows.front_seats.mass, x: 185, y: 628 },
-				{ text: s.rows.front_seats.moment, x: 325, y: 628 },
-				{ text: s.zfwMass, x: 185, y: 495 },
-				{ text: s.zfwCg, x: 255, y: 495 },
-				{ text: s.zfwMoment, x: 325, y: 495 },
-				{ text: s.towMass, x: 185, y: 428 },
-				{ text: s.towCg, x: 255, y: 428 },
-				{ text: s.towMoment, x: 325, y: 428 },
-				{ text: s.ldwMass, x: 185, y: 382 },
-				{ text: s.ldwCg, x: 255, y: 382 },
-				{ text: s.ldwMoment, x: 325, y: 382 },
-				{ text: s.perf.to, x: 120, y: 260 },
-				{ text: s.perf.aeo, x: 120, y: 235 },
-				{ text: s.perf.oei, x: 120, y: 210 },
-				{ text: s.perf.ldg, x: 120, y: 185 },
-				{ text: s.perf.as, x: 120, y: 160 }
+				// 頂部標題欄 (Date / Tail Number)
+				{ text: s.date, x: 95, y: 531 },
+				{ text: s.tail, x: 295, y: 531 },
+
+				// W&B 主表格 - Empty Mass
+				{ text: s.emptyMass, x: 152, y: 482 },
+				{ text: s.emptyArm, x: 218, y: 482 },
+				{ text: s.emptyMoment, x: 325, y: 482 },
+
+				// W&B 主表格 - Payload
+				{ text: s.rows.front_seats?.mass, x: 152, y: 465 },
+				{ text: s.rows.front_seats?.moment, x: 325, y: 465 },
+				{ text: s.rows.rear_seats?.mass, x: 152, y: 448 },
+				{ text: s.rows.rear_seats?.moment, x: 325, y: 448 },
+				{ text: s.rows.nose_bag?.mass, x: 152, y: 431 },
+				{ text: s.rows.nose_bag?.moment, x: 325, y: 431 },
+				{ text: s.rows.cabin_bag?.mass, x: 152, y: 414 },
+				{ text: s.rows.cabin_bag?.moment, x: 325, y: 414 },
+				{ text: s.rows.ext_bag?.mass, x: 152, y: 397 },
+				{ text: s.rows.ext_bag?.moment, x: 325, y: 397 },
+				{ text: s.rows.de_ice?.mass, x: 152, y: 380 },
+				{ text: s.rows.de_ice?.moment, x: 325, y: 380 },
+
+				// Zero Fuel Mass (ZFW)
+				{ text: s.zfwMass, x: 152, y: 363 },
+				{ text: s.zfwCg, x: 218, y: 363 },
+				{ text: s.zfwMoment, x: 325, y: 363 },
+
+				// Main / Aux Fuel (Taxi Fuel 表格已印刷 -1.28 / -3.366)
+				{ text: s.rows.main_fuel?.mass, x: 152, y: 345 },
+				{ text: s.rows.main_fuel?.moment, x: 325, y: 345 },
+				{ text: s.rows.aux_fuel?.mass, x: 152, y: 328 },
+				{ text: s.rows.aux_fuel?.moment, x: 325, y: 328 },
+
+				// Takeoff Mass (TOW)
+				{ text: s.towMass, x: 152, y: 294 },
+				{ text: s.towCg, x: 218, y: 294 },
+				{ text: s.towMoment, x: 325, y: 294 },
+
+				// Trip Fuel Used (Main / Aux)
+				{ text: s.rows.trip_main?.mass, x: 152, y: 277 },
+				{ text: s.rows.trip_main?.moment, x: 325, y: 277 },
+				{ text: s.rows.trip_aux?.mass, x: 152, y: 260 },
+				{ text: s.rows.trip_aux?.moment, x: 325, y: 260 },
+
+				// Landing Mass (LDW)
+				{ text: s.ldwMass, x: 152, y: 243 },
+				{ text: s.ldwCg, x: 218, y: 243 },
+				{ text: s.ldwMoment, x: 325, y: 243 },
+
+				// 下方 Performance 區
+				{ text: s.perf.to, x: 168, y: 201 },
+				{ text: s.perf.aeo, x: 168, y: 183 },
+				{ text: s.perf.oei, x: 168, y: 165 },
+				{ text: s.perf.ldg, x: 168, y: 147 },
+				{ text: s.perf.as, x: 168, y: 129 }
 			]
 		}
 	};
