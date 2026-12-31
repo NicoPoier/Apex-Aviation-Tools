@@ -1437,16 +1437,55 @@ document.addEventListener('DOMContentLoaded', async () => {
 			return true;
 		}
 
-	// 統一收集目前畫面所有計算結果
+	// 統一收集目前畫面所有計算結果（純數字、去負號、拆開分隔欄位與雙重速度）
 	function collectFormSnapshot() {
 		const ac = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
-		const getVal = (key) => {
-			const el = container.querySelector(`.wb-input[data-key="${key}"]`);
-			return el && !el.disabled ? (parseFloat(el.value) || 0) : 0;
-		};
 		const getTxt = (sel) => container.querySelector(sel)?.textContent.trim() || '';
+		// 移除開頭負號（用於 Trip Fuel Used）
+		const absStr = (val) => String(val ?? '').trim().replace(/^-\s*/, '');
+		// 抓取純數字（去掉 m / fpm / * / Climb Gradient）
+		const firstNum = (sel) => {
+			const t = getTxt(sel);
+			if (!t || t === '-' || /OUT OF AFM/i.test(t)) return t;
+			const m = t.split('|')[0].match(/-?\d+(\.\d+)?/);
+			return m ? m[0] : '';
+		};
+		// 拆開有 "|" 的兩組距離數字 (Ground roll | 50ft)
+		const splitPair = (sel) => {
+			const t = getTxt(sel);
+			if (!t || t === '-' || /OUT OF AFM/i.test(t)) return [t, ''];
+			const parts = t.split('|').map(p => {
+				const m = p.match(/-?\d+(\.\d+)?/);
+				return m ? m[0] : '';
+			});
+			return [parts[0] || '', parts[1] || ''];
+		};
+		// 把 "UP 90 / APP 85 KIAS" 或 "TOW 75 / LDW 74 KIAS" 拆成兩個純數字 ["90", "85"]
+		const splitSpeedPair = (str) => {
+			if (!str) return ['', ''];
+			const parts = str.split('/').map(p => {
+				const m = p.match(/\d+(\.\d+)?/);
+				return m ? m[0] : '';
+			});
+			return [parts[0] || '', parts[1] || ''];
+		};
+		// 單一速度只留純數字（例如 "64 KIAS" -> "64"）
+		const singleSpeed = (str) => {
+			if (!str) return '';
+			const m = str.match(/\d+(\.\d+)?/);
+			return m ? m[0] : '';
+		};
+
+		const vsLeft = Array.from(container.querySelectorAll('.apex-wb-vspeeds-left .apex-wb-vspeed-value'))
+			.map(el => el.textContent.trim());
+		const vsRight = Array.from(container.querySelectorAll('.apex-wb-vspeeds-right .apex-wb-vspeed-value'))
+			.map(el => el.textContent.trim());
+
 		const instOpt = instructorSelect.selectedOptions[0];
 		const instName = instructorSelect.value ? instOpt.textContent.split('(')[0].trim() : '';
+
+		const [toGr, to50] = type === 'da42' ? splitPair('.wb42-out-to') : splitPair('.wb-perf-to');
+		const [ldgGr, ldg50] = type === 'da42' ? splitPair('.wb42-out-ldg') : splitPair('.wb-perf-ldg');
 
 		return {
 			date: new Date().toISOString().slice(0, 10),
@@ -1469,25 +1508,62 @@ document.addEventListener('DOMContentLoaded', async () => {
 			observerWeight: observerInput.value || '',
 			rows: inputs.reduce((acc, el) => {
 				const k = el.dataset.key;
+				const isTrip = k === 'trip_fuel' || k === 'trip_main' || k === 'trip_aux';
+				const rawMass = el.disabled ? '0' : (el.value || '0');
+				const rawMoment = getTxt(`.wb-moment[data-for="${k}"]`);
 				acc[k] = {
-					mass: el.disabled ? '0' : (el.value || '0'),
-					moment: getTxt(`.wb-moment[data-for="${k}"]`)
+					mass: isTrip ? absStr(rawMass) : rawMass,
+					moment: isTrip ? absStr(rawMoment) : rawMoment
 				};
 				return acc;
 			}, {}),
 			perf: type === 'da42' ? {
-				to: getTxt('.wb42-out-to'),
-				aeo: getTxt('.wb42-out-aeo'),
-				oei: `${getTxt('.wb42-out-oei0')} | ${getTxt('.wb42-out-oei1')} | ${getTxt('.wb42-out-oei2')}`,
-				ldg: getTxt('.wb42-out-ldg'),
-				as: getTxt('.wb42-out-as')
+				toGr,
+				to50,
+				aeo: firstNum('.wb42-out-aeo'),
+				oei1000: firstNum('.wb42-out-oei0'),
+				oei5000: firstNum('.wb42-out-oei1'),
+				oei8000: firstNum('.wb42-out-oei2'),
+				ldgGr,
+				ldg50,
+				as: firstNum('.wb42-out-as')
 			} : {
-				to: getTxt('.wb-perf-to'),
-				icl: getTxt('.wb-perf-icl'),
-				ccl: getTxt('.wb-perf-ccl'),
-				ldg: getTxt('.wb-perf-ldg'),
-				as: getTxt('.wb-perf-as')
-			}
+				toGr,
+				to50,
+				icl: firstNum('.wb-perf-icl'),
+				ccl: firstNum('.wb-perf-ccl'),
+				ldgGr,
+				ldg50,
+				as: firstNum('.wb-perf-as')
+			},
+			vspeeds: type === 'da42' ? (() => {
+				const [vrUp, vrApp] = splitSpeedPair(vsLeft[0]);
+				const [vyUp, vyApp] = splitSpeedPair(vsLeft[2]);
+				const [vmcaUp, vmcaApp] = splitSpeedPair(vsRight[3]);
+				return {
+					vrUp, vrApp,
+					vx: singleSpeed(vsLeft[1]),
+					vyUp, vyApp,
+					vo: singleSpeed(vsLeft[3]),
+					vs1: singleSpeed(vsRight[0]),
+					vs: singleSpeed(vsRight[1]),
+					vso: singleSpeed(vsRight[2]),
+					vmcaUp, vmcaApp
+				};
+			})() : (() => {
+				const [vyTo, vyCrz] = splitSpeedPair(vsLeft[2]);
+				const [vrefTow, vrefLdw] = splitSpeedPair(vsLeft[3]);
+				return {
+					vr: singleSpeed(vsLeft[0]),
+					v50: singleSpeed(vsLeft[1]),
+					vyTo, vyCrz,
+					vrefTow, vrefLdw,
+					vo: singleSpeed(vsRight[0]),
+					vs_up: singleSpeed(vsRight[1]),
+					vs_to: singleSpeed(vsRight[2]),
+					vso: singleSpeed(vsRight[3])
+				};
+			})()
 		};
 	}
 
@@ -1542,12 +1618,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 				{ text: s.ldwCg, x: 218, y: 277 },
 				{ text: s.ldwMoment, x: 325, y: 277 },
 
-				// 下方 Performance 區
-				{ text: s.perf.to, x: 168, y: 217 },
-				{ text: s.perf.icl, x: 168, y: 199 },
-				{ text: s.perf.ccl, x: 168, y: 181 },
-				{ text: s.perf.ldg, x: 168, y: 163 },
-				{ text: s.perf.as, x: 168, y: 145 }
+				// 下方 Performance 區（已拆開 Ground roll | 50ft）
+				{ text: s.perf.toGr, x: 168, y: 217 },
+				{ text: s.perf.to50, x: 235, y: 217 },
+				{ text: s.perf.icl, x: 195, y: 199 },
+				{ text: s.perf.ccl, x: 195, y: 181 },
+				{ text: s.perf.ldgGr, x: 168, y: 163 },
+				{ text: s.perf.ldg50, x: 235, y: 163 },
+				{ text: s.perf.as, x: 195, y: 145 },
+				
+				// V Speeds (DA40 - Vy 與 Vref 已拆開至分隔線兩側)
+				{ text: s.vspeeds.vr, x: 642, y: 199 },
+				{ text: s.vspeeds.v50, x: 642, y: 181 },
+				{ text: s.vspeeds.vyTo, x: 632, y: 163 },
+				{ text: s.vspeeds.vyCrz, x: 668, y: 163 },
+				{ text: s.vspeeds.vrefTow, x: 632, y: 145 },
+				{ text: s.vspeeds.vrefLdw, x: 668, y: 145 },
+				{ text: s.vspeeds.vo, x: 745, y: 199 },
+				{ text: s.vspeeds.vs_up, x: 745, y: 181 },
+				{ text: s.vspeeds.vs_to, x: 745, y: 163 },
+				{ text: s.vspeeds.vso, x: 745, y: 145 }
 			]
 		},
 		da42: {
@@ -1603,12 +1693,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 				{ text: s.ldwCg, x: 250, y: 243 },
 				{ text: s.ldwMoment, x: 325, y: 243 },
 
-				// 下方 Performance 區
-				{ text: s.perf.to, x: 200, y: 201 },
-				{ text: s.perf.aeo, x: 168, y: 183 },
-				{ text: s.perf.oei, x: 168, y: 165 },
-				{ text: s.perf.ldg, x: 200, y: 147 },
-				{ text: s.perf.as, x: 200, y: 131 }
+				// 下方 Performance 區（已拆開 Ground roll | 50ft 與 OEI 三個高度）
+				{ text: s.perf.toGr, x: 168, y: 201 },
+				{ text: s.perf.to50, x: 235, y: 201 },
+				{ text: s.perf.aeo, x: 195, y: 183 },
+				{ text: s.perf.oei1000, x: 160, y: 165 },
+				{ text: s.perf.oei5000, x: 205, y: 165 },
+				{ text: s.perf.oei8000, x: 250, y: 165 },
+				{ text: s.perf.ldgGr, x: 168, y: 147 },
+				{ text: s.perf.ldg50, x: 235, y: 147 },
+				{ text: s.perf.as, x: 195, y: 129 },
+				
+				// V Speeds (DA42 - Vr / Vy / Vmca 已拆開至分隔線兩側)
+				{ text: s.vspeeds.vrUp, x: 638, y: 183 },
+				{ text: s.vspeeds.vrApp, x: 676, y: 183 },
+				{ text: s.vspeeds.vx, x: 648, y: 165 },
+				{ text: s.vspeeds.vyUp, x: 638, y: 147 },
+				{ text: s.vspeeds.vyApp, x: 676, y: 147 },
+				{ text: s.vspeeds.vo, x: 648, y: 129 },
+				{ text: s.vspeeds.vs1, x: 748, y: 183 },
+				{ text: s.vspeeds.vs, x: 748, y: 165 },
+				{ text: s.vspeeds.vso, x: 748, y: 147 },
+				{ text: s.vspeeds.vmcaUp, x: 738, y: 129 },
+				{ text: s.vspeeds.vmcaApp, x: 776, y: 129 }
 			]
 		}
 	};
