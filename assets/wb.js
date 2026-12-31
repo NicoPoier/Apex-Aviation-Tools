@@ -1825,7 +1825,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 			const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 			
 			// ===== 暫時開啟座標格線（對齊完成後整段刪除或改 false）=====
-			const DEBUG_GRID = false）;
+			const DEBUG_GRID = false;
 			if (DEBUG_GRID) {
 				const { width, height } = page.getSize();
 				const gridColor = rgb(0.85, 0.2, 0.2);
