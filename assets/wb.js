@@ -1764,6 +1764,25 @@ document.addEventListener('DOMContentLoaded', async () => {
             const diffRad = ((windDir - rwyHdg) * Math.PI) / 180;
             return windSpd * Math.cos(diffRad);
         }
+		
+		function calcClimbGradient(rocFpm, casKt, paFt, oatC) {
+            if (!Number.isFinite(rocFpm) || !Number.isFinite(casKt) || casKt <= 0) return null;
+            const pa = Math.max(0, paFt || 0);
+            const tK = (Number.isFinite(oatC) ? oatC : 15) + 273.15;
+            const delta = Math.pow(1 - 6.87535e-6 * pa, 5.2561);
+            const theta = tK / 288.15;
+            const sigma = delta / theta;
+            const tasKt = casKt / Math.sqrt(Math.max(0.1, sigma));
+
+            const gradPct = (rocFpm / tasKt) * 0.98;
+            const ftPerNm = (rocFpm / tasKt) * 60;
+            return { tasKt, gradPct, ftPerNm };
+        }
+
+        function formatClimbGradientText(grad) {
+            if (!grad) return '';
+            return ` | ${grad.gradPct.toFixed(1)}% (${Math.round(grad.ftPerNm)} ft/NM)`;
+        }
 
         function ensureDa40PerfPanel() {
             if (type !== 'da40') return null;
@@ -1965,6 +1984,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 toEl.style.color = mark ? '#b45309' : '#0f172a';
             }
 
+			const vyTbl = (cfg.vspeed_tables && cfg.vspeed_tables.vy_table) || {};
+            const da40ToVy = interpLinear(vyTbl.to || [[940, 72], [1280, 72]], towMass, false);
+            const da40CrzVy = interpLinear(vyTbl.cruise || [[940, 88], [1280, 88]], towMass, false);
+
             // Init. CLB Rate (5.3.8) - independent PA (default 2000) & OAT
             const iclPaRaw = parseFloat(panel.querySelector('.wb-icl-pa').value);
             const iclPa = isNaN(iclPaRaw) ? 2000 : iclPaRaw;
@@ -1978,7 +2001,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 const mark = iclR.clamped ? ' *' : '';
                 const val = Math.round(iclR.value + (noFairing ? -20 : 0));
-                iclEl.textContent = `${val} fpm${mark}`;
+                const grad = calcClimbGradient(val, da40ToVy, iclPa, iclOat);
+                iclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
                 iclEl.style.color = mark ? '#b45309' : '#0f172a';
             }
 
@@ -1995,7 +2019,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 const mark = cclR.clamped ? ' *' : '';
                 const val = Math.round(cclR.value + (noFairing ? -40 : 0));
-                cclEl.textContent = `${val} fpm${mark}`;
+                const grad = calcClimbGradient(val, da40CrzVy, cclPa, cclOat);
+                cclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
                 cclEl.style.color = mark ? '#b45309' : '#0f172a';
             }
 
@@ -2248,18 +2273,30 @@ document.addEventListener('DOMContentLoaded', async () => {
             const ldg = da42Landing(data, ldwMass, da42ReadCond(panel, 'ldg'), q('.wb42-ldg-flaps').value);
             dist('ldg', ldg);
 
-            const climb = (name, tables) => {
-                const pa = parseFloat(q(`.wb42-${name}-pa`).value);
-                const oat = parseFloat(q(`.wb42-${name}-oat`).value);
-                const r = da42Lookup(tables, towMass, isNaN(pa) ? 2000 : pa, isNaN(oat) ? 15 : oat, 'roc');
+            const vsProfile = (cfg.vspeed_profiles && (cfg.vspeed_profiles[tail] || cfg.vspeed_profiles['B-89001'])) || null;
+
+            const climb = (name, tables, flapsKey) => {
+                const paVal = parseFloat(q(`.wb42-${name}-pa`).value);
+                const oatVal = parseFloat(q(`.wb42-${name}-oat`).value);
+                const pa = isNaN(paVal) ? 2000 : paVal;
+                const oat = isNaN(oatVal) ? 15 : oatVal;
+                const r = da42Lookup(tables, towMass, pa, oat, 'roc');
                 if (!r) return show(name, 'OUT OF AFM', red);
                 const roc = Math.floor(r.value);
+
+                let vyKt = 90;
+                if (vsProfile && vsProfile.vy_table) {
+                    const vyArr = flapsKey === 'APP' ? vsProfile.vy_table.app : vsProfile.vy_table.up;
+                    if (vyArr) vyKt = interpLinear(vyArr, towMass, false);
+                }
+                const grad = calcClimbGradient(roc, vyKt, pa, oat);
+
                 const weak = name.startsWith('oei') && roc < data.climb_performance.one_engine_inoperative.caution_low_climb_threshold_fpm;
-                show(name, `${roc} fpm${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? red : r.low ? amber : '');
+                show(name, `${roc} fpm${formatClimbGradientText(grad)}${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? red : r.low ? amber : '');
             };
             const aeoFlaps = q('.wb42-aeo-flaps').value;
-            climb('aeo', data.climb_performance.all_engines_operating.tables.filter(t => t.flaps === aeoFlaps));
-            [0, 1, 2].forEach(i => climb(`oei${i}`, data.climb_performance.one_engine_inoperative.tables));
+            climb('aeo', data.climb_performance.all_engines_operating.tables.filter(t => t.flaps === aeoFlaps), aeoFlaps);
+            [0, 1, 2].forEach(i => climb(`oei${i}`, data.climb_performance.one_engine_inoperative.tables, 'UP'));
             show('oei', '');
 
             if (!to || !ldg) return show('as', 'OUT OF AFM', red);
