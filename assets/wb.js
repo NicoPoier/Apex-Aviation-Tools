@@ -1634,13 +1634,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 				{ text: s.vspeeds.vo, x: 745, y: 199 },
 				{ text: s.vspeeds.vs_up, x: 745, y: 181 },
 				{ text: s.vspeeds.vs_to, x: 745, y: 163 },
-				{ text: s.vspeeds.vso, x: 745, y: 145 }
+				{ text: s.vspeeds.vso, x: 745, y: 145 },
 				
 				// Instructor / Student / Observer (DA40 與 DA42 下方表格位置相同)
 				{ text: s.instructorName, x: 405, y: 102 },
 				{ text: s.instructorWeight, x: 545, y: 102 },
 				{ text: s.studentWeight, x: 545, y: 83 },
-				{ text: s.observerWeight, x: 545, y: 65 },
+				{ text: s.observerWeight, x: 545, y: 65 }
 			]
 		},
 		da42: {
@@ -1718,13 +1718,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 				{ text: s.vspeeds.vs, x: 748, y: 165 },
 				{ text: s.vspeeds.vso, x: 748, y: 147 },
 				{ text: s.vspeeds.vmcaUp, x: 738, y: 129 },
-				{ text: s.vspeeds.vmcaApp, x: 776, y: 129 }
+				{ text: s.vspeeds.vmcaApp, x: 776, y: 129 },
 				
 				// Instructor / Student / Observer (DA40 與 DA42 下方表格位置相同)
 				{ text: s.instructorName, x: 405, y: 102 },
 				{ text: s.instructorWeight, x: 545, y: 102 },
 				{ text: s.studentWeight, x: 545, y: 83 },
-				{ text: s.observerWeight, x: 545, y: 65 },
+				{ text: s.observerWeight, x: 545, y: 65 }
 			]
 		}
 	};
