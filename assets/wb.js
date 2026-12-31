@@ -1437,60 +1437,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 			return true;
 		}
 
-	container.querySelector('.apex-wb-btn-export').addEventListener('click', async () => {
-		if (!confirmIfWarning()) return;
-		const btn = container.querySelector('.apex-wb-btn-export');
-		const oldText = btn.textContent;
-		btn.textContent = 'Generating...';
-		btn.disabled = true;
-
-		const prevTheme = document.documentElement.getAttribute('data-theme');
-		document.documentElement.setAttribute('data-theme', 'light');
-		applyChartTheme();
-		await new Promise(r => setTimeout(r, 80)); // 等 Canvas 重繪
-
-		try {
-			const canvas = await window.html2canvas(container, {
-				scale: 2,
-				backgroundColor: '#ffffff',
-				useCORS: true,
-				ignoreElements: (el) => el.classList && (
-					el.classList.contains('apex-wb-btn-export') ||
-					el.classList.contains('apex-wb-btn-print')
-				)
-			});
-
-			const { jsPDF } = window.jspdf;
-			const imgData = canvas.toDataURL('image/jpeg', 0.95);
-			// 依寬高比自動決定直向或橫向，強制縮放至單頁 A4
-			const orientation = canvas.width > canvas.height ? 'l' : 'p';
-			const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
-			const pageW = pdf.internal.pageSize.getWidth();
-			const pageH = pdf.internal.pageSize.getHeight();
-			const margin = 8;
-			const maxW = pageW - margin * 2;
-			const maxH = pageH - margin * 2;
-
-			const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
-			const w = canvas.width * ratio;
-			const h = canvas.height * ratio;
-			const x = (pageW - w) / 2;
-			const y = (pageH - h) / 2;
-
-			pdf.addImage(imgData, 'JPEG', x, y, w, h);
-			const ac = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
-			pdf.save(`WB_${ac.tail_number}_${new Date().toISOString().slice(0, 10)}.pdf`);
-		} catch (err) {
-			alert('匯出 PDF 失敗：' + err.message);
-		} finally {
-			if (prevTheme) document.documentElement.setAttribute('data-theme', prevTheme);
-			else document.documentElement.removeAttribute('data-theme');
-			applyChartTheme();
-			btn.textContent = oldText;
-			btn.disabled = false;
-		}
-	});
-
 	// 統一收集目前畫面所有計算結果
 	function collectFormSnapshot() {
 		const ac = fleet[parseInt(tailSelect.value, 10)] || fleet[0];
@@ -1760,6 +1706,83 @@ document.addEventListener('DOMContentLoaded', async () => {
 			pdf.save(`WB_${ac.tail_number}_${new Date().toISOString().slice(0, 10)}.pdf`);
 		} catch (err) {
 			alert('匯出 PDF 失敗：' + err.message);
+		} finally {
+			btn.textContent = oldText;
+			btn.disabled = false;
+		}
+	});
+	
+	container.querySelector('.apex-wb-btn-print').addEventListener('click', async () => {
+		if (!confirmIfWarning()) return;
+		const btn = container.querySelector('.apex-wb-btn-print');
+		const oldText = btn.textContent;
+		btn.textContent = 'Generating...';
+		btn.disabled = true;
+
+		try {
+			if (!window.PDFLib) {
+				throw new Error('pdf-lib 尚未載入（window.PDFLib 不存在）');
+			}
+
+			const tpl = PDF_TEMPLATES[type];
+			let base = (window.APEX_WB_ASSETS_URL || '').replace(/\/$/, '');
+			if (!base) {
+				const scripts = document.getElementsByTagName('script');
+				for (let i = scripts.length - 1; i >= 0; i--) {
+					const s = scripts[i].src || '';
+					if (s.includes('wb.js') || s.includes('wb-v') || s.includes('wb_2.js')) {
+						base = s.replace(/\/[^/?#]+([?#].*)?$/, '');
+						break;
+					}
+				}
+			}
+			const candidates = base
+				? [`${base}/${tpl.file}`, `${base}/assets/${tpl.file}`, `/${tpl.file}`, `/assets/${tpl.file}`]
+				: [`assets/${tpl.file}`, `/${tpl.file}`, tpl.file];
+
+			let existingPdfBytes = null;
+			for (const u of candidates) {
+				try {
+					const r = await fetch(u);
+					if (r.ok) {
+						existingPdfBytes = await r.arrayBuffer();
+						break;
+					}
+				} catch (_) {}
+			}
+			if (!existingPdfBytes) {
+				throw new Error(`找不到 PDF 模板，已嘗試路徑：${candidates.join(', ')}`);
+			}
+
+			const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+			const pdfDoc = await PDFDocument.load(existingPdfBytes);
+			const page = pdfDoc.getPages()[0];
+			const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+			const snap = collectFormSnapshot();
+			for (const f of tpl.fields(snap)) {
+				if (!f.text) continue;
+				page.drawText(String(f.text), {
+					x: f.x,
+					y: f.y,
+					size: 8.5,
+					font,
+					color: rgb(0, 0, 0)
+				});
+			}
+
+			const pdfBytes = await pdfDoc.save();
+			const blobUrl = URL.createObjectURL(new Blob([pdfBytes], { type: 'application/pdf' }));
+
+			const a = document.createElement('a');
+			a.href = blobUrl;
+			a.download = `WB_Form_${snap.tail}_${snap.date}.pdf`;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+		} catch (err) {
+			alert('產生官方表格 PDF 失敗：' + err.message);
 		} finally {
 			btn.textContent = oldText;
 			btn.disabled = false;
