@@ -1684,54 +1684,49 @@ document.addEventListener('DOMContentLoaded', async () => {
 					el.classList.contains('apex-wb-btn-print')
 				),
 				onclone: (clonedDoc) => {
-					// 1. 強制克隆文件為淺色主題
+					// 1. 移除暗色主題屬性與 class
 					clonedDoc.documentElement.setAttribute('data-theme', 'light');
 					clonedDoc.documentElement.classList.remove('dark');
 					clonedDoc.body.classList.remove('dark');
+					clonedDoc.body.style.background = '#ffffff';
+					clonedDoc.body.style.color = '#0f172a';
 
-					// 2. 注入淺色樣式
-					const style = clonedDoc.createElement('style');
-					style.textContent = `
-						.apex-wb-container,
-						.apex-wb-container * {
-							color: #0f172a !important;
-							border-color: #cbd5e1 !important;
-							box-shadow: none !important;
-							text-shadow: none !important;
-						}
-						.apex-wb-container {
-							background: #ffffff !important;
-						}
-						.apex-wb-container .apex-wb-header,
-						.apex-wb-container .apex-wb-badges,
-						.apex-wb-container .apex-wb-table,
-						.apex-wb-container .apex-wb-table th,
-						.apex-wb-container .apex-wb-table td,
-						.apex-wb-container .apex-wb-vspeeds,
-						.apex-wb-container .apex-wb-vspeed-item,
-						.apex-wb-container .apex-wb-perf,
-						.apex-wb-container .apex-wb-perf > div,
-						.apex-wb-container .apex-wb-perf > div > div,
-						.apex-wb-container input,
-						.apex-wb-container select {
-							background: #ffffff !important;
-							background-color: #ffffff !important;
-							color: #0f172a !important;
-						}
-						.apex-wb-container .apex-wb-summary-row td,
-						.apex-wb-container .apex-wb-table th {
-							background-color: #f1f5f9 !important;
-							font-weight: 700 !important;
-						}
-						.apex-wb-container .apex-wb-badge {
-							background-color: #f1f5f9 !important;
-							color: #0f172a !important;
-							border: 1px solid #cbd5e1 !important;
-						}
-					`;
-					clonedDoc.head.appendChild(style);
+					// 2. 針對複製出來的計算機容器，用 JS 強制覆蓋所有行內樣式 (inline style)
+					const clonedContainer = clonedDoc.querySelector('.apex-wb-container');
+					if (clonedContainer) {
+						clonedContainer.style.setProperty('background', '#ffffff', 'important');
+						clonedContainer.style.setProperty('background-color', '#ffffff', 'important');
+						clonedContainer.style.setProperty('color', '#0f172a', 'important');
 
-					// 3. 把克隆畫面中的圖表 canvas 替換成剛畫好的淺色圖表圖片
+						// 逐一強制設定所有子元素為淺色
+						clonedContainer.querySelectorAll('*').forEach((el) => {
+							const tag = el.tagName.toLowerCase();
+							// 保留右側圖表替換成 img，不干擾它
+							if (tag === 'img' || tag === 'canvas') return;
+
+							el.style.setProperty('color', '#0f172a', 'important');
+							el.style.setProperty('text-shadow', 'none', 'important');
+							el.style.setProperty('box-shadow', 'none', 'important');
+							el.style.setProperty('border-color', '#cbd5e1', 'important');
+
+							// 表格標題列與 ZFW/TOW/LDW 摘要列給淺灰底，其餘全部純白底
+							if (el.classList.contains('apex-wb-summary-row') || tag === 'th') {
+								el.style.setProperty('background', '#f1f5f9', 'important');
+								el.style.setProperty('background-color', '#f1f5f9', 'important');
+							} else if (el.closest('.apex-wb-summary-row')) {
+								el.style.setProperty('background', '#f1f5f9', 'important');
+								el.style.setProperty('background-color', '#f1f5f9', 'important');
+							} else if (tag === 'span' && el.classList.contains('apex-wb-badge')) {
+								el.style.setProperty('background', '#f1f5f9', 'important');
+								el.style.setProperty('background-color', '#f1f5f9', 'important');
+							} else {
+								el.style.setProperty('background', '#ffffff', 'important');
+								el.style.setProperty('background-color', '#ffffff', 'important');
+							}
+						});
+					}
+
+					// 3. 將克隆畫面中的圖表 canvas 替換成剛畫好的淺色圖表圖片
 					const clonedCanvas = clonedDoc.querySelector('.wb-chart');
 					if (clonedCanvas && clonedCanvas.parentNode) {
 						const img = clonedDoc.createElement('img');
