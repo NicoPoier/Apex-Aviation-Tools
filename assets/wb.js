@@ -1402,8 +1402,61 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </tbody>
                     </table>
                 </div>
-                <div class="apex-wb-chart-box">
-                    <canvas class="wb-chart"></canvas>
+                <div class="apex-wb-chart-box" style="display:flex;flex-direction:column;gap:12px;">
+                    <div style="position:relative;flex:1;min-height:260px;">
+                        <canvas class="wb-chart"></canvas>
+                    </div>
+                    <div class="apex-wb-fuel-calc" style="border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;font-size:12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;flex-wrap:wrap;gap:6px;">
+                            <span style="font-weight:700;">Fuel Calculations</span>
+                            <select class="wb-fc-mode" style="font-size:11px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;">
+                                ${type === 'da42'
+                                    ? `<option value="local">Local - 60% @ 10.4 GPH (2 Engines)</option>
+                                       <option value="pattern">Traffic Pattern - 55% @ 9.6 GPH (2 Engines)</option>`
+                                    : `<option value="local">Local - 70% @ 6.1 GPH</option>
+                                       <option value="pattern">Traffic Pattern - 60% @ 5.1 GPH</option>`
+                                }
+                            </select>
+                        </div>
+                        <table style="width:100%;border-collapse:collapse;text-align:center;">
+                            <thead>
+                                <tr style="background:#f8fafc;">
+                                    <th style="padding:4px;border:1px solid #cbd5e1;width:16%;"></th>
+                                    <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Trip<br><span style="font-weight:400;font-size:10px;">(Block Time)</span></th>
+                                    <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Reserve<br><span style="font-weight:400;font-size:10px;">(45 min)</span></th>
+                                    <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Extra</th>
+                                    <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Minimum Fuel<br><span style="font-weight:400;font-size:10px;">Required</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;font-weight:600;">Time</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;">
+                                        <input type="number" step="0.1" min="0" class="wb-fc-time" value="1.5" placeholder="hr" style="width:52px;text-align:center;padding:2px;border:1px solid #cbd5e1;border-radius:4px;"> hr
+                                    </td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;background:#e2e8f0;"></td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;background:#e2e8f0;"></td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;background:#e2e8f0;"></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;font-weight:600;">USG</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-trip-usg">-</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-res-usg">-</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;">
+                                        <input type="number" step="0.1" min="0" class="wb-fc-extra-usg" value="0" style="width:58px;text-align:center;padding:2px;border:1px solid #cbd5e1;border-radius:4px;">
+                                    </td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;font-weight:700;" class="wb-fc-min-usg">-</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;font-weight:600;">Kg</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-trip-kg">-</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-res-kg">-</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-extra-kg">-</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;font-weight:700;" class="wb-fc-min-kg">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         `;
@@ -3179,11 +3232,70 @@ document.addEventListener('DOMContentLoaded', async () => {
 					ctrl.style.removeProperty('background-color');
 					ctrl.style.removeProperty('color');
 					ctrl.style.removeProperty('border-color');
-				};
+				}
 			});
-		}}
+		}
+		
+		const fcBox = container.querySelector('.apex-wb-fuel-calc');
+        if (fcBox) {
+            fcBox.style.color = textColor;
+            fcBox.style.borderColor = isDark ? '#334155' : '#cbd5e1';
+            fcBox.querySelectorAll('div, th, td').forEach(el => {
+                el.style.borderColor = isDark ? '#334155' : '#cbd5e1';
+                if (isDark) {
+                    const bg = el.style.backgroundColor || el.style.background;
+                    if (bg === 'rgb(241, 245, 249)' || bg === '#f1f5f9') el.style.backgroundColor = '#1e293b';
+                    else if (bg === 'rgb(248, 250, 252)' || bg === '#f8fafc') el.style.backgroundColor = '#0f172a';
+                    else if (bg === 'rgb(226, 232, 240)' || bg === '#e2e8f0') el.style.backgroundColor = '#334155';
+                } else {
+                    el.style.removeProperty('background-color');
+                }
+            });
+        }
 
-        const origCalculate = calculate;
+        // Fuel Calculations 自動計算
+        const fcModeSel = container.querySelector('.wb-fc-mode');
+        const fcTimeInput = container.querySelector('.wb-fc-time');
+        const fcExtraUsgInput = container.querySelector('.wb-fc-extra-usg');
+
+        function updateFuelCalc() {
+            if (!fcModeSel || !fcTimeInput || !fcExtraUsgInput) return;
+            const fc = cfg.fuel_constants || {};
+            const gph = fcModeSel.value === 'pattern'
+                ? Number(fc.pattern_gph || 5.1)
+                : Number(fc.local_gph || 6.1);
+            const kgPerUsg = Number(fc.kg_per_usg_jet_a1 || 3.18);
+
+            const tripHr = Math.max(0, parseFloat(fcTimeInput.value) || 0);
+            const extraUsg = Math.max(0, parseFloat(fcExtraUsgInput.value) || 0);
+
+            const tripUsg = tripHr * gph;
+            const resUsg = 0.75 * gph; // 45 分鐘 Reserve (0.75 hr)
+            const minUsg = tripUsg + resUsg + extraUsg;
+
+            const tripKg = tripUsg * kgPerUsg;
+            const resKg = resUsg * kgPerUsg;
+            const extraKg = extraUsg * kgPerUsg;
+            const minKg = minUsg * kgPerUsg;
+
+            container.querySelector('.wb-fc-trip-usg').textContent = tripUsg.toFixed(1);
+            container.querySelector('.wb-fc-res-usg').textContent = resUsg.toFixed(1);
+            container.querySelector('.wb-fc-min-usg').textContent = minUsg.toFixed(1);
+
+            container.querySelector('.wb-fc-trip-kg').textContent = tripKg.toFixed(1);
+            container.querySelector('.wb-fc-res-kg').textContent = resKg.toFixed(1);
+            container.querySelector('.wb-fc-extra-kg').textContent = extraKg.toFixed(1);
+            container.querySelector('.wb-fc-min-kg').textContent = minKg.toFixed(1);
+        }
+
+        [fcModeSel, fcTimeInput, fcExtraUsgInput].forEach(el => {
+            if (!el) return;
+            el.addEventListener('input', updateFuelCalc);
+            el.addEventListener('change', updateFuelCalc);
+        });
+        updateFuelCalc();
+		
+		const origCalculate = calculate;
         calculate = function () {
             origCalculate();
             applyChartTheme();
