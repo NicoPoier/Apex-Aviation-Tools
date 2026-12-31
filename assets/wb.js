@@ -1796,7 +1796,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const addM = (cfg.fuel_constants && Number(cfg.fuel_constants.accelerate_stop_add_m)) || 70;
             panel.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                    <div style="font-weight:700;font-size:14px;color:#1e293b;">DA40-NG Performance (AFM Rev. 4)</div>
+                    <div style="font-weight:700;font-size:14px;">DA40-NG Performance (AFM Rev. 4)</div>
                     <span class="wb-perf-status" style="font-size:12px;color:#64748b;">載入效能表中...</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;font-size:12px;">
@@ -2200,7 +2200,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             panel.style.cssText = 'margin-top:16px;padding:12px 14px;border:1px solid #d9dee7;border-radius:8px;background:#fafbfd;';
             panel.innerHTML = `
                 <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-                    <div style="font-weight:700;font-size:14px;color:#1e293b;">DA42 Performance</div>
+                    <div style="font-weight:700;font-size:14px;">DA42 Performance</div>
                     <span class="wb42-status" style="font-size:12px;color:#64748b;"></span>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px;">
