@@ -2377,7 +2377,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
         // ============================================================
-        // DA40-NG Performance Module (da40_perf-v4.json)
+        // DA40-NG Performance Module (data/da40/perf.json)
         // ============================================================
         let da40PerfData = null;
         let da40PerfLoading = false;
@@ -2403,6 +2403,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         function perfInterp2D(table, paFt, oatC, field) {
             const alts = table.entries.map(e => e.press_alt_ft);
             const oats = table.oat_c_columns;
+            // 超出上限直接視為 OUT OF AFM
+            if (paFt > alts[alts.length - 1] || oatC > oats[oats.length - 1]) {
+                return { value: null, outOfLimits: true, clamped: false, reason: 'over_limit' };
+            }
             const aB = perfFindBracket(alts, paFt);
             const oB = perfFindBracket(oats, oatC);
             if (!aB || !oB) return { value: null, outOfLimits: true, clamped: false, reason: 'invalid_axes' };
@@ -2427,22 +2431,29 @@ document.addEventListener('DOMContentLoaded', async () => {
             return {
                 value: perfLerp(v0, v1, aB.t),
                 outOfLimits: aB.clamped || oB.clamped,
-                clamped: aB.clamped || oB.clamped
+                clamped: aB.clamped || oB.clamped // 只會是低於下限
             };
         }
 
         function perfInterp3D(tablesByWeightKg, weightKg, paFt, oatC, field) {
             const weights = Object.keys(tablesByWeightKg).map(Number).sort((a, b) => a - b);
+            // 重量超出上限直接視為 OUT OF AFM
+            if (!weights.length || weightKg > weights[weights.length - 1]) {
+                return { value: null, outOfLimits: true, clamped: false, reason: 'over_weight_limit' };
+            }
             const wB = perfFindBracket(weights, weightKg);
             if (!wB) return { value: null, outOfLimits: true, clamped: false, reason: 'invalid_weight' };
 
             const r0 = perfInterp2D(tablesByWeightKg[String(weights[wB.i0])], paFt, oatC, field);
+            if (r0.value === null) {
+                return { value: null, outOfLimits: true, clamped: false, reason: r0.reason || 'afm_blank_cell' };
+            }
             if (wB.i0 === wB.i1) {
                 return { ...r0, outOfLimits: r0.outOfLimits || wB.clamped, clamped: r0.clamped || wB.clamped };
             }
             const r1 = perfInterp2D(tablesByWeightKg[String(weights[wB.i1])], paFt, oatC, field);
-            if (r0.value === null || r1.value === null) {
-                return { value: null, outOfLimits: true, clamped: false, reason: 'afm_blank_cell' };
+            if (r1.value === null) {
+                return { value: null, outOfLimits: true, clamped: false, reason: r1.reason || 'afm_blank_cell' };
             }
             return {
                 value: perfLerp(r0.value, r1.value, wB.t),
@@ -2575,8 +2586,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <span style="font-size:12px;font-weight:700;color:#334155;">Acc-Stop (T/O + ${addM}m + LDG)</span>
                         <span class="wb-perf-as" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
                     </div>
-                </div>
-            `;
+					
+					</div>
+					<div style="font-size:11px;color:#64748b;margin-top:8px;">* 有輸入值低於 AFM 表格下限，以最低格數值計算。</div>
+			`;
             anchor.insertAdjacentElement('afterend', panel);
 
             panel.querySelectorAll('input, select').forEach(el => {
@@ -3217,7 +3230,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 				if (
 					el.classList.contains('wb42-out-oei0') ||
 					el.classList.contains('wb42-out-oei1') ||
-					el.classList.contains('wb42-out-oei2')
+					el.classList.contains('wb42-out-oei2') ||
+					el.classList.contains('wb-perf-to') ||
+					el.classList.contains('wb-perf-icl') ||
+					el.classList.contains('wb-perf-ccl') ||
+					el.classList.contains('wb-perf-ldg') ||
+					el.classList.contains('wb-perf-as')					
 				) {
 					return; // 保留 LOW CLIMB / OUT OF AFM 行內警示色
 				}
