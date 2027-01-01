@@ -2734,8 +2734,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const toTables = da40PerfData.takeoff_distances.tables_by_weight_kg;
             const toGrR = perfInterp3D(toTables, towMass, toPa, toOat, 'ground_roll_m');
             const toObR = perfInterp3D(toTables, towMass, toPa, toOat, 'obstacle_50ft_m');
-            const toEl = panel.querySelector('.wb-perf-to');
-            const asEl = panel.querySelector('.wb-perf-as');
             const addM = (cfg.fuel_constants && Number(cfg.fuel_constants.accelerate_stop_add_m)) || 70;
             let toGrAdj = null;
             let toClamped = false;
@@ -2771,7 +2769,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const iclOatRaw = parseFloat(panel.querySelector('.wb-icl-oat').value);
             const iclOat = isNaN(iclOatRaw) ? 15 : iclOatRaw;
             const iclR = perfInterp3D(da40PerfData.takeoff_climb.tables_by_weight_kg, towMass, iclPa, iclOat, 'roc_ft_min');
-            const iclEl = panel.querySelector('.wb-perf-icl');
             if (iclR.value === null) {
                 show('icl', 'OUT OF AFM', 'err');
             } else {
@@ -2787,7 +2784,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const cclOatRaw = parseFloat(panel.querySelector('.wb-ccl-oat').value);
             const cclOat = isNaN(cclOatRaw) ? 15 : cclOatRaw;
             const cclR = perfInterp3D(da40PerfData.cruise_climb.tables_by_weight_kg, towMass, cclPa, cclOat, 'roc_ft_min');
-            const cclEl = panel.querySelector('.wb-perf-ccl');
             if (cclR.value === null) {
                 show('ccl', 'OUT OF AFM', 'err');
             } else {
@@ -2812,7 +2808,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const ldgTables = da40PerfData.landing_distances.tables_by_weight_kg;
             const ldgGrR = perfInterp3D(ldgTables, ldwMass, ldgPa, ldgOat, 'ground_roll_m');
             const ldgObR = perfInterp3D(ldgTables, ldwMass, ldgPa, ldgOat, 'obstacle_50ft_m');
-            const ldgEl = panel.querySelector('.wb-perf-ldg');
             if (ldgGrR.value === null || ldgObR.value === null) {
                 show('ldg', 'OUT OF AFM', 'err');
             } else {
