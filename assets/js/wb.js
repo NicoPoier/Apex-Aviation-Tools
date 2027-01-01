@@ -2556,6 +2556,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             panel.className = 'apex-wb-perf';
             panel.style.cssText = 'margin-top:16px;padding:12px 14px;border:1px solid #d9dee7;border-radius:8px;background:#fafbfd;';
             const addM = (cfg.fuel_constants && Number(cfg.fuel_constants.accelerate_stop_add_m)) || 70;
+			const setPerfOutput = (el, text, state) => {
+				if (!el) return;
+				el.textContent = text;
+				el.dataset.perfState = state; // 'ok' | 'warn' | 'err'
+				el.style.color = state === 'err' ? errColor : state === 'warn' ? warnColor : okColor;
+			};
             panel.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                     <div style="font-weight:700;font-size:14px;">DA40-NG Performance</div>
@@ -2569,7 +2575,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
                             <span style="font-size:12px;font-weight:700;color:#334155;">T/O Distance (Ground | 50ft)</span>
-                            <span class="wb-perf-to" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
+                            <span class="wb-perf-to" style="font-weight:700;font-size:14px;">-</span>
                         </div>
                         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">
                             <label>PA (ft) <input type="number" class="wb-to-pa" value="0" step="100" style="width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
@@ -2595,7 +2601,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
                             <span style="font-size:12px;font-weight:700;color:#334155;">Init. CLB Rate (T/O)</span>
-                            <span class="wb-perf-icl" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
+                            <span class="wb-perf-icl" style="font-weight:700;font-size:14px;">-</span>
                         </div>
                         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">
                             <label>PA (ft) <input type="number" class="wb-icl-pa" value="2000" step="100" style="width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
@@ -2607,7 +2613,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
                             <span style="font-size:12px;font-weight:700;color:#334155;">CRZ CLB Rate (UP)</span>
-                            <span class="wb-perf-ccl" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
+                            <span class="wb-perf-ccl" style="font-weight:700;font-size:14px;">-</span>
                         </div>
                         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">
                             <label>PA (ft) <input type="number" class="wb-ccl-pa" value="2000" step="100" style="width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
@@ -2619,7 +2625,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
                             <span style="font-size:12px;font-weight:700;color:#334155;">LDG Distance (Ground | 50ft)</span>
-                            <span class="wb-perf-ldg" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
+                            <span class="wb-perf-ldg" style="font-weight:700;font-size:14px;">-</span>
                         </div>
                         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#475569;">
                             <label>PA (ft) <input type="number" class="wb-ldg-pa" value="0" step="100" style="width:68px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
@@ -2643,7 +2649,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <!-- Row 5: Acc-Stop (T/O + 70m + LDG) -->
                     <div style="padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
                         <span style="font-size:12px;font-weight:700;color:#334155;">Acc-Stop (T/O + ${addM}m + LDG)</span>
-                        <span class="wb-perf-as" style="font-weight:700;font-size:14px;color:#0f172a;">-</span>
+                        <span class="wb-perf-as" style="font-weight:700;font-size:14px;">-</span>
                     </div>
 					
 					</div>
@@ -2734,8 +2740,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             let toClamped = false;
 
             if (toGrR.value === null || toObR.value === null) {
-                toEl.textContent = 'OUT OF AFM';
-                toEl.style.color = errColor;
+                setPerfOutput(toEl, 'OUT OF AFM', 'err');
             } else {
                 const windF = toHw >= 0 ? Math.max(0.5, 1 - (toHw / 12) * 0.1) : 1 + (Math.abs(toHw) / 2) * 0.1;
                 const slopeF = toSlope > 0 ? 1 + toSlope * 0.15 : 1;
@@ -2752,8 +2757,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 toGrAdj = gr;
                 toClamped = !!(toGrR.clamped || toObR.clamped);
                 const mark = toClamped ? ' *' : '';
-                toEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
-                toEl.style.color = mark ? warnColor : okColor;
+                setPerfOutput(toEl, `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, toClamped ? 'warn' : 'ok');}`;
             }
 
 			const vyTbl = (cfg.vspeed_tables && cfg.vspeed_tables.vy_table) || {};
@@ -2768,14 +2772,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const iclR = perfInterp3D(da40PerfData.takeoff_climb.tables_by_weight_kg, towMass, iclPa, iclOat, 'roc_ft_min');
             const iclEl = panel.querySelector('.wb-perf-icl');
             if (iclR.value === null) {
-                iclEl.textContent = 'OUT OF AFM';
-                iclEl.style.color = errColor;
+                setPerfOutput(iclEl, 'OUT OF AFM', 'err');
             } else {
                 const mark = iclR.clamped ? ' *' : '';
                 const val = Math.round(iclR.value + (noFairing ? -20 : 0));
                 const grad = calcClimbGradient(val, da40ToVy, iclPa, iclOat);
-                iclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
-                iclEl.style.color = mark ? warnColor : okColor;
+                setPerfOutput(iclEl, `${val} fpm${formatClimbGradientText(grad)}${mark}`, iclR.clamped ? 'warn' : 'ok');
             }
 
             // CRZ CLB Rate (5.3.9) - independent PA (default 2000) & OAT
@@ -2786,14 +2788,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const cclR = perfInterp3D(da40PerfData.cruise_climb.tables_by_weight_kg, towMass, cclPa, cclOat, 'roc_ft_min');
             const cclEl = panel.querySelector('.wb-perf-ccl');
             if (cclR.value === null) {
-                cclEl.textContent = 'OUT OF AFM';
-                cclEl.style.color = errColor;
+                setPerfOutput(cclEl, 'OUT OF AFM', 'err');
             } else {
                 const mark = cclR.clamped ? ' *' : '';
                 const val = Math.round(cclR.value + (noFairing ? -40 : 0));
                 const grad = calcClimbGradient(val, da40CrzVy, cclPa, cclOat);
-                cclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
-                cclEl.style.color = mark ? warnColor : okColor;
+                setPerfOutput(cclEl, `${val} fpm${formatClimbGradientText(grad)}${mark}`, cclR.clamped ? 'warn' : 'ok');
             }
 
             // LDG independent inputs
@@ -2813,8 +2813,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const ldgObR = perfInterp3D(ldgTables, ldwMass, ldgPa, ldgOat, 'obstacle_50ft_m');
             const ldgEl = panel.querySelector('.wb-perf-ldg');
             if (ldgGrR.value === null || ldgObR.value === null) {
-                ldgEl.textContent = 'OUT OF AFM';
-                ldgEl.style.color = errColor;
+                setPerfOutput(ldgEl, 'OUT OF AFM', 'err');
+				setPerfOutput(asEl, 'OUT OF AFM', 'err');
             } else {
                 const windF = ldgHw >= 0 ? Math.max(0.5, 1 - (ldgHw / 20) * 0.1) : 1 + (Math.abs(ldgHw) / 3) * 0.1;
                 const wetF = ldgCond === 'paved_wet' ? 1.15 : 1;
@@ -2827,17 +2827,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const ob = ldgObR.value * windF * wetF;
                 const ldgClamped = !!(ldgGrR.clamped || ldgObR.clamped);
                 const mark = ldgClamped ? ' *' : '';
-                ldgEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
-                ldgEl.style.color = mark ? warnColor : okColor;
+                setPerfOutput(ldgEl, `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, ldgClamped ? 'warn' : 'ok');
 
                 if (toGrAdj === null) {
-                    asEl.textContent = 'OUT OF AFM';
-                    asEl.style.color = errColor;
+                    setPerfOutput(asEl, 'OUT OF AFM', 'err');
                 } else {
                     const accStop = toGrAdj + addM + gr;
-                    const asMark = (toClamped || ldgClamped) ? ' *' : '';
-                    asEl.textContent = `${Math.ceil(accStop)} m${asMark}`;
-                    asEl.style.color = asMark ? warnColor : okColor;
+                    const asClamped = toClamped || ldgClamped;
+					const asMark = asClamped ? ' *' : '';
+					setPerfOutput(asEl, `${Math.ceil(accStop)} m${asMark}`, asClamped ? 'warn' : 'ok');
                 }
             }
             if (ldgGrR.value === null || ldgObR.value === null) {
@@ -3303,17 +3301,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 			});
 
 			perfPanel.querySelectorAll('label, span').forEach((el) => {
-				if (
-					el.classList.contains('wb42-out-oei0') ||
-					el.classList.contains('wb42-out-oei1') ||
-					el.classList.contains('wb42-out-oei2') ||
-					el.classList.contains('wb-perf-to') ||
-					el.classList.contains('wb-perf-icl') ||
-					el.classList.contains('wb-perf-ccl') ||
-					el.classList.contains('wb-perf-ldg') ||
-					el.classList.contains('wb-perf-as')					
-				) {
-					return; // 保留 LOW CLIMB / OUT OF AFM 行內警示色
+				const state = el.dataset.perfState;
+				if (state === 'err') {
+					el.style.color = isDark ? '#f87171' : '#b91c1c';
+					return;
+				}
+				if (state === 'warn') {
+					el.style.color = isDark ? '#fbbf24' : '#b45309';
+					return;
 				}
 				if (isDark) {
 					el.style.color = '#e2e8f0';
