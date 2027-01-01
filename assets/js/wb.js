@@ -1305,6 +1305,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <input
                         type="number"
                         step="0.01"
+						min="0"
                         class="wb-input"
                         data-group="${group}"
                         data-key="${row.key}"
@@ -1573,7 +1574,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 				const rawMass = el.disabled ? '0' : (el.value || '0');
 				const rawMoment = getTxt(`.wb-moment[data-for="${k}"]`);
 				acc[k] = {
-					mass: isTrip ? absStr(rawMass) : rawMass,
+					mass: isTrip
+						? absStr(rawMass)
+						: String(Math.max(0, parseFloat(rawMass) || 0)),
 					moment: isTrip ? absStr(rawMoment) : rawMoment
 				};
 				return acc;
@@ -2223,8 +2226,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
 
-        function syncFrontSeats() {
+        function clampNonNegativeInput(el) {
+			if (!el || el.value === '') return;
+			const v = parseFloat(el.value);
+			if (Number.isFinite(v) && v < 0) {
+				el.value = '0';
+			}
+		}
+		
+		function syncFrontSeats() {
             if (frontManual) return;
+			clampNonNegativeInput(studentInput);
             const instW = parseFloat(instructorSelect.value);
             const studW = parseFloat(studentInput.value);
             const hasInst = !isNaN(instW);
@@ -2244,6 +2256,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         function syncRearSeats() {
             if (rearManual) return;
+			clampNonNegativeInput(observerInput);
+			clampNonNegativeInput(bagsInput);
             const obsW = parseFloat(observerInput.value);
             const bagsW = parseFloat(bagsInput?.value);
             const hasObs = !isNaN(obsW) && observerInput.value !== '';
@@ -2262,7 +2276,31 @@ document.addEventListener('DOMContentLoaded', async () => {
             rearHint.textContent = `Rear: ${parts.join(' + ')} kg`;
         }
 
-        function validateLimits(ac, totals) {
+        function isPointInEnvelope(x, y, polygon) {
+			if (!Array.isArray(polygon) || polygon.length < 3) return true;
+			const eps = 1e-6; // 容許極小浮點數誤差
+			let inside = false;
+
+			for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+				const xi = polygon[i].x, yi = polygon[i].y;
+				const xj = polygon[j].x, yj = polygon[j].y;
+
+				// 檢查點是否剛好落在邊界線上（視為合規）
+				const cross = (y - yi) * (xj - xi) - (x - xi) * (yj - yi);
+				if (Math.abs(cross) < eps &&
+					x >= Math.min(xi, xj) - eps && x <= Math.max(xi, xj) + eps &&
+					y >= Math.min(yi, yj) - eps && y <= Math.max(yi, yj) + eps) {
+					return true;
+				}
+
+				const intersect = ((yi > y) !== (yj > y)) &&
+					(x < ((xj - xi) * (y - yi)) / (yj - yi) + xi);
+				if (intersect) inside = !inside;
+			}
+			return inside;
+		}
+		
+		function validateLimits(ac, totals) {
             const limits = cfg.limits || {};
             const single = Object.assign({}, limits.single_kg || {});
             const massLim = Object.assign({}, limits.mass_kg || {});
@@ -2366,7 +2404,28 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (maxTow && totals.tow > maxTow) warnings.push(`TOW 超標 (${totals.tow.toFixed(1)} / ${maxTow} kg)`);
             if (maxLdw && totals.ldw > maxLdw) warnings.push(`LDW 超標 (${totals.ldw.toFixed(1)} / ${maxLdw} kg)`);
 
-            if (warnings.length) {
+            // 檢查 ZFW / TOW / LDW 是否在 CG Envelope 內
+			if (Array.isArray(cfg.envelope) && cfg.envelope.length >= 3) {
+				const cgChecks = [
+					{ label: 'ZFW', cg: totals.zfwCg, mass: totals.zfw, rowClass: '.wb-zfw-cg' },
+					{ label: 'TOW', cg: totals.towCg, mass: totals.tow, rowClass: '.wb-tow-cg' },
+					{ label: 'LDW', cg: totals.ldwCg, mass: totals.ldw, rowClass: '.wb-ldw-cg' }
+				];
+
+				cgChecks.forEach(item => {
+					const cell = container.querySelector(item.rowClass);
+					const inEnv = isPointInEnvelope(item.cg, item.mass, cfg.envelope);
+					if (cell) {
+						cell.style.color = inEnv ? '' : '#dc2626';
+						cell.style.fontWeight = inEnv ? '' : '700';
+					}
+					if (!inEnv) {
+						warnings.push(`${item.label} CG 超出包絡線 (${item.cg.toFixed(3)} m @ ${item.mass.toFixed(1)} kg)`);
+					}
+				});
+			}
+			
+			if (warnings.length) {
                 alertBox.innerHTML = `<strong>AFM Limit Warning:</strong> ${warnings.join(' | ')}`;
                 alertBox.style.display = 'block';
             } else {
@@ -2499,7 +2558,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const addM = (cfg.fuel_constants && Number(cfg.fuel_constants.accelerate_stop_add_m)) || 70;
             panel.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                    <div style="font-weight:700;font-size:14px;">DA40-NG Performance (AFM Rev. 4)</div>
+                    <div style="font-weight:700;font-size:14px;">DA40-NG Performance</div>
                     <span class="wb-perf-status" style="font-size:12px;color:#64748b;">載入效能表中...</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;font-size:12px;">
@@ -3061,7 +3120,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             let tripMass = 0, tripMoment = 0;
 
             inputs.forEach(input => {
-                const raw = input.disabled ? 0 : (parseFloat(input.value) || 0);
+                let raw = input.disabled ? 0 : (parseFloat(input.value) || 0);
+				if (raw < 0) {
+					raw = 0;
+					input.value = '0';
+				}
                 const sign = parseFloat(input.dataset.sign) || 1;
                 const arm = parseFloat(input.dataset.arm) || 0;
                 const mass = raw * sign;
@@ -3111,12 +3174,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             updateVspeeds(container, type, cfg, ac, towMass, ldwMass, false);
             updateDa40Performance(towMass, ldwMass);
             updateDa42Performance(towMass, ldwMass, ac);
-            validateLimits(ac, { zfw: zfwMass, tow: towMass, ldw: ldwMass });
+            validateLimits(ac, { 
+				zfw: zfwMass, zfwCg,
+				tow: towMass, towCg,
+				ldw: ldwMass, ldwCg 
+			});
         }
 
         if (deIceLInput && deIceKgInput) {
             deIceLInput.addEventListener('input', () => {
-                const factor = Number(cfg.de_ice_fluid_density_kg_per_l ?? 1.1);
+                clampNonNegativeInput(deIceLInput);
+				const factor = Number(cfg.de_ice_fluid_density_kg_per_l ?? 1.1);
                 const liters = parseFloat(deIceLInput.value);
                 if (isNaN(liters) || deIceLInput.value === '') {
                     return;
