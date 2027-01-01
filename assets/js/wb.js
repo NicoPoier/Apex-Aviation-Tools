@@ -3303,17 +3303,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 			});
 
 			perfPanel.querySelectorAll('label, span').forEach((el) => {
-				if (
-					el.classList.contains('wb42-out-oei0') ||
-					el.classList.contains('wb42-out-oei1') ||
-					el.classList.contains('wb42-out-oei2') ||
-					el.classList.contains('wb-perf-to') ||
-					el.classList.contains('wb-perf-icl') ||
-					el.classList.contains('wb-perf-ccl') ||
-					el.classList.contains('wb-perf-ldg') ||
-					el.classList.contains('wb-perf-as')					
-				) {
-					return; // 保留 LOW CLIMB / OUT OF AFM 行內警示色
+				const state = el.dataset.perfState;
+				if (state === 'err') {
+					el.style.color = isDark ? '#f87171' : '#b91c1c';
+					return;
+				}
+				if (state === 'warn') {
+					el.style.color = isDark ? '#fbbf24' : '#b45309';
+					return;
 				}
 				if (isDark) {
 					el.style.color = '#e2e8f0';
