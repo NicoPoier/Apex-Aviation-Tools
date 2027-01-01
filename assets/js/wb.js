@@ -18,7 +18,9 @@ window.APEX_WB_CONFIG = {
         ],
         "local_gph": 6.1,
         "pattern_gph": 5.1,
-        "accelerate_stop_add_m": 70
+        "accelerate_stop_add_m": 70,
+		"reserve_default_usg": 4,
+		"reserve_mode": "fixed_default", // "fixed_default" | "gph_45m"
       },
       "payload_rows": [
         {
@@ -407,7 +409,9 @@ window.APEX_WB_CONFIG = {
         "excluded_auto_fill_tails": [],
         "local_gph": 10.4,
         "pattern_gph": 9.6,
-        "accelerate_stop_add_m": 85
+        "accelerate_stop_add_m": 85,
+		"reserve_default_usg": 9,
+		"reserve_mode": "fixed_default"
       },
       "de_ice_fluid_density_kg_per_l": 1.1,
       "de_ice_fluid_lb_per_usg": 9.2,
@@ -1423,7 +1427,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <tr>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:16%;"></th>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Trip<br><span style="font-weight:400;font-size:10px;">(Block Time)</span></th>
-                                    <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Reserve<br><span style="font-weight:400;font-size:10px;">(45 min)</span></th>
+                                    <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Reserve<br><span style="font-weight:400;font-size:10px;">(Reserve (FOM Def.))</span></th>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Extra</th>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Minimum Fuel<br><span style="font-weight:400;font-size:10px;">Required</span></th>
                                 </tr>
@@ -1441,7 +1445,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <tr>
                                     <td style="padding:4px;border:1px solid #cbd5e1;font-weight:600;">USG</td>
                                     <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-trip-usg">-</td>
-                                    <td style="padding:4px;border:1px solid #cbd5e1;" class="wb-fc-res-usg">-</td>
+                                    <td style="padding:4px;border:1px solid #cbd5e1;">
+										<input type="number" step="0.1" min="0" class="wb-fc-res-usg-input" style="width:56px;text-align:center;padding:2px;border:1px solid #cbd5e1;border-radius:4px;">
+									</td>
                                     <td style="padding:4px;border:1px solid #cbd5e1;">
                                         <input type="number" step="0.1" min="0" class="wb-fc-extra-usg" value="0" style="width:52px;text-align:center;padding:2px;border:1px solid #cbd5e1;border-radius:4px;">
                                     </td>
@@ -3270,39 +3276,53 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         // Fuel Calculations 自動計算
-        const fcModeSel = container.querySelector('.wb-fc-mode');
-        const fcTimeInput = container.querySelector('.wb-fc-time');
-        const fcExtraUsgInput = container.querySelector('.wb-fc-extra-usg');
+        const fcResUsgInput = container.querySelector('.wb-fc-res-usg-input');
+		let reserveManual = false;
 
-        function updateFuelCalc() {
-            if (!fcModeSel || !fcTimeInput || !fcExtraUsgInput) return;
-            const fc = cfg.fuel_constants || {};
-            const gph = fcModeSel.value === 'pattern'
-                ? Number(fc.pattern_gph || 5.1)
-                : Number(fc.local_gph || 6.1);
-            const kgPerUsg = Number(fc.kg_per_usg_jet_a1 || 3.18);
+		function syncDefaultReserveUsg() {
+			if (!fcResUsgInput || reserveManual) return;
+			const fc = cfg.fuel_constants || {};
+			const defaultRes = Number(fc.reserve_default_usg ?? (type === 'da42' ? 9 : 4));
+			fcResUsgInput.value = defaultRes.toFixed(1);
+		}
 
-            const tripHr = Math.max(0, parseFloat(fcTimeInput.value) || 0);
-            const extraUsg = Math.max(0, parseFloat(fcExtraUsgInput.value) || 0);
+		function updateFuelCalc() {
+			if (!fcModeSel || !fcTimeInput || !fcExtraUsgInput) return;
+			const fc = cfg.fuel_constants || {};
+			const gph = fcModeSel.value === 'pattern'
+				? Number(fc.pattern_gph || 5.1)
+				: Number(fc.local_gph || 6.1);
+			const kgPerUsg = Number(fc.kg_per_usg_jet_a1 || 3.18);
 
-            const tripUsg = tripHr * gph;
-            const resUsg = 0.75 * gph; // 45 分鐘 Reserve (0.75 hr)
-            const minUsg = tripUsg + resUsg + extraUsg;
+			const tripHr = Math.max(0, parseFloat(fcTimeInput.value) || 0);
+			const extraUsg = Math.max(0, parseFloat(fcExtraUsgInput.value) || 0);
 
-            const tripKg = tripUsg * kgPerUsg;
-            const resKg = resUsg * kgPerUsg;
-            const extraKg = extraUsg * kgPerUsg;
-            const minKg = minUsg * kgPerUsg;
+			const tripUsg = tripHr * gph;
+			const fallbackResUsg = Number(fc.reserve_default_usg ?? (type === 'da42' ? 9 : 4));
+			const resUsg = fcResUsgInput
+				? Math.max(0, parseFloat(fcResUsgInput.value) || 0)
+				: fallbackResUsg;
 
-            container.querySelector('.wb-fc-trip-usg').textContent = tripUsg.toFixed(1);
-            container.querySelector('.wb-fc-res-usg').textContent = resUsg.toFixed(1);
-            container.querySelector('.wb-fc-min-usg').textContent = minUsg.toFixed(1);
+			const minUsg = tripUsg + resUsg + extraUsg;
+			const tripKg = tripUsg * kgPerUsg;
+			const resKg = resUsg * kgPerUsg;
+			const extraKg = extraUsg * kgPerUsg;
+			const minKg = minUsg * kgPerUsg;
 
-            container.querySelector('.wb-fc-trip-kg').textContent = tripKg.toFixed(1);
-            container.querySelector('.wb-fc-res-kg').textContent = resKg.toFixed(1);
-            container.querySelector('.wb-fc-extra-kg').textContent = extraKg.toFixed(1);
-            container.querySelector('.wb-fc-min-kg').textContent = minKg.toFixed(1);
-        }
+			container.querySelector('.wb-fc-trip-usg').textContent = tripUsg.toFixed(1);
+			container.querySelector('.wb-fc-res-kg').textContent = resKg.toFixed(1);
+			container.querySelector('.wb-fc-extra-kg').textContent = extraKg.toFixed(1);
+			container.querySelector('.wb-fc-min-usg').textContent = minUsg.toFixed(1);
+			container.querySelector('.wb-fc-trip-kg').textContent = tripKg.toFixed(1);
+			container.querySelector('.wb-fc-min-kg').textContent = minKg.toFixed(1);
+		}
+
+		if (fcResUsgInput) {
+			fcResUsgInput.addEventListener('input', () => {
+				reserveManual = true;
+				updateFuelCalc();
+			});
+		}
 
         [fcModeSel, fcTimeInput, fcExtraUsgInput].forEach(el => {
             if (!el) return;
