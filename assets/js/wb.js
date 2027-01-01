@@ -2678,50 +2678,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 toEl.textContent = 'OUT OF AFM';
                 toEl.style.color = errColor;
             } else {
-                // ...
+                const windF = toHw >= 0 ? Math.max(0.5, 1 - (toHw / 12) * 0.1) : 1 + (Math.abs(toHw) / 2) * 0.1;
+                const slopeF = toSlope > 0 ? 1 + toSlope * 0.15 : 1;
+                let grMult = 1;
+                let softMult = 1;
+                if (toCond === 'grass_dry_5cm') grMult = 1.10;
+                else if (toCond === 'grass_dry_10cm') grMult = 1.30;
+                else if (toCond === 'grass_dry_25cm') grMult = 1.45;
+                else if (toCond === 'grass_wet') grMult = 1.10 * 1.20;
+                else if (toCond === 'soft_ground') softMult = 1.50;
+
+                let gr = toGrR.value * windF * slopeF * grMult * softMult + (noFairing ? 20 : 0);
+                let ob = toObR.value * windF + (noFairing ? 30 : 0);
+                toGrAdj = gr;
+                toClamped = !!(toGrR.clamped || toObR.clamped);
+                const mark = toClamped ? ' *' : '';
                 toEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
                 toEl.style.color = mark ? warnColor : okColor;
-            }
-
-            if (iclR.value === null) {
-                iclEl.textContent = 'OUT OF AFM';
-                iclEl.style.color = errColor;
-            } else {
-                // ...
-                iclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
-                iclEl.style.color = mark ? warnColor : okColor;
-            }
-
-            if (cclR.value === null) {
-                cclEl.textContent = 'OUT OF AFM';
-                cclEl.style.color = errColor;
-            } else {
-                // ...
-                cclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
-                cclEl.style.color = mark ? warnColor : okColor;
-            }
-
-            if (ldgGrR.value === null || ldgObR.value === null) {
-                ldgEl.textContent = 'OUT OF AFM';
-                ldgEl.style.color = errColor;
-            } else {
-                // ...
-                ldgEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
-                ldgEl.style.color = mark ? warnColor : okColor;
-
-                if (toGrAdj === null) {
-                    asEl.textContent = 'OUT OF AFM';
-                    asEl.style.color = errColor;
-                } else {
-                    const accStop = toGrAdj + addM + gr;
-                    const asMark = (toClamped || ldgClamped) ? ' *' : '';
-                    asEl.textContent = `${Math.ceil(accStop)} m${asMark}`;
-                    asEl.style.color = asMark ? warnColor : okColor;
-                }
-            }
-            if (ldgGrR.value === null || ldgObR.value === null) {
-                asEl.textContent = 'OUT OF AFM';
-                asEl.style.color = errColor;
             }
 
 			const vyTbl = (cfg.vspeed_tables && cfg.vspeed_tables.vy_table) || {};
@@ -2737,13 +2710,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const iclEl = panel.querySelector('.wb-perf-icl');
             if (iclR.value === null) {
                 iclEl.textContent = 'OUT OF AFM';
-                iclEl.style.color = '#b91c1c';
+                iclEl.style.color = errColor;
             } else {
                 const mark = iclR.clamped ? ' *' : '';
                 const val = Math.round(iclR.value + (noFairing ? -20 : 0));
                 const grad = calcClimbGradient(val, da40ToVy, iclPa, iclOat);
                 iclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
-                iclEl.style.color = mark ? '#b45309' : '#0f172a';
+                iclEl.style.color = mark ? warnColor : okColor;
             }
 
             // CRZ CLB Rate (5.3.9) - independent PA (default 2000) & OAT
@@ -2755,13 +2728,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const cclEl = panel.querySelector('.wb-perf-ccl');
             if (cclR.value === null) {
                 cclEl.textContent = 'OUT OF AFM';
-                cclEl.style.color = '#b91c1c';
+                cclEl.style.color = errColor;
             } else {
                 const mark = cclR.clamped ? ' *' : '';
                 const val = Math.round(cclR.value + (noFairing ? -40 : 0));
                 const grad = calcClimbGradient(val, da40CrzVy, cclPa, cclOat);
                 cclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
-                cclEl.style.color = mark ? '#b45309' : '#0f172a';
+                cclEl.style.color = mark ? warnColor : okColor;
             }
 
             // LDG independent inputs
@@ -2782,7 +2755,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const ldgEl = panel.querySelector('.wb-perf-ldg');
             if (ldgGrR.value === null || ldgObR.value === null) {
                 ldgEl.textContent = 'OUT OF AFM';
-                ldgEl.style.color = '#b91c1c';
+                ldgEl.style.color = errColor;
             } else {
                 const windF = ldgHw >= 0 ? Math.max(0.5, 1 - (ldgHw / 20) * 0.1) : 1 + (Math.abs(ldgHw) / 3) * 0.1;
                 const wetF = ldgCond === 'paved_wet' ? 1.15 : 1;
@@ -2796,21 +2769,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const ldgClamped = !!(ldgGrR.clamped || ldgObR.clamped);
                 const mark = ldgClamped ? ' *' : '';
                 ldgEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
-                ldgEl.style.color = mark ? '#b45309' : '#0f172a';
+                ldgEl.style.color = mark ? warnColor : okColor;
 
                 if (toGrAdj === null) {
                     asEl.textContent = 'OUT OF AFM';
-                    asEl.style.color = '#b91c1c';
+                    asEl.style.color = errColor;
                 } else {
                     const accStop = toGrAdj + addM + gr;
                     const asMark = (toClamped || ldgClamped) ? ' *' : '';
                     asEl.textContent = `${Math.ceil(accStop)} m${asMark}`;
-                    asEl.style.color = asMark ? '#b45309' : '#0f172a';
+                    asEl.style.color = asMark ? warnColor : okColor;
                 }
             }
             if (ldgGrR.value === null || ldgObR.value === null) {
                 asEl.textContent = 'OUT OF AFM';
-                asEl.style.color = '#b91c1c';
+                asEl.style.color = errColor;
             }
         }
 
