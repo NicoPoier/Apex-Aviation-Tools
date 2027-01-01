@@ -3004,19 +3004,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (type !== 'da42') return;
             const panel = ensureDa42PerfPanel();
             const q = s => panel.querySelector(s);
-            const show = (name, text, color) => {
-                const el = q(`.wb42-out-${name}`);
-                el.textContent = text;
-                if (color === red) {
-					el.dataset.perfState = 'err';
-					el.style.color = color;
-				} else if (color === amber) {
-					el.dataset.perfState = 'warn';
-					el.style.color = color;
-				} else {
-					el.dataset.perfState = 'ok';
-					el.style.removeProperty('color');
-				}
+            const isDark =
+				document.documentElement.getAttribute('data-theme') === 'dark' ||
+				(document.documentElement.getAttribute('data-theme') !== 'light' &&
+					window.matchMedia('(prefers-color-scheme: dark)').matches);
+			const okColor = isDark ? '#f8fafc' : '#0f172a';
+			const warnColor = isDark ? '#fbbf24' : '#b45309';
+			const errColor = isDark ? '#f87171' : '#b91c1c';
+
+			const show = (name, text, state = 'ok') => {
+				const el = q(`.wb42-out-${name}`);
+				if (!el) return;
+				el.textContent = text;
+				el.dataset.perfState = state;
+				el.style.color = state === 'err' ? errColor : state === 'warn' ? warnColor : okColor;
 			};
             const tail = String(ac.tail_number || '').trim().toUpperCase();
             if (DA42_PERF_FILES[tail]) da42LoadData(tail);
@@ -3030,10 +3031,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             status.textContent = `${tail}｜AFM ${data.document.doc_no} Rev. ${data.document.rev}`;
 
-            const amber = '#b45309', red = '#b91c1c';
             const dist = (name, r) => r
-                ? show(name, `${Math.ceil(r.gr)} | ${Math.ceil(r.ob)} m${r.low ? ' *' : ''}`, r.low ? amber : '')
-                : show(name, 'OUT OF AFM', red);
+                ? show(name, `${Math.ceil(r.gr)} | ${Math.ceil(r.ob)} m${r.low ? ' *' : ''}`, r.low ? warn : '')
+                : show(name, 'OUT OF AFM', err);
 
             const toC = da42ReadCond(panel, 'to');
             const to = da42Takeoff(data, towMass, toC, q('.wb42-to-flaps').value);
@@ -3049,7 +3049,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const pa = isNaN(paVal) ? 2000 : paVal;
                 const oat = isNaN(oatVal) ? 15 : oatVal;
                 const r = da42Lookup(tables, towMass, pa, oat, 'roc');
-                if (!r) return show(name, 'OUT OF AFM', red);
+                if (!r) return show(name, 'OUT OF AFM', err);
                 const roc = Math.floor(r.value);
 
                 let vyKt = 90;
@@ -3062,17 +3062,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const grad = calcClimbGradient(roc, vyKt, pa, oat);
 
                 const weak = name.startsWith('oei') && roc < data.climb_performance.one_engine_inoperative.caution_low_climb_threshold_fpm;
-                show(name, `${roc} fpm${formatClimbGradientText(grad)}${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? red : r.low ? amber : '');
+                show(name, `${roc} fpm${formatClimbGradientText(grad)}${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? err : r.low ? warn : '');
             };
             const aeoFlaps = q('.wb42-aeo-flaps').value;
             climb('aeo', data.climb_performance.all_engines_operating.tables.filter(t => t.flaps === aeoFlaps), aeoFlaps);
             [0, 1, 2].forEach(i => climb(`oei${i}`, data.climb_performance.one_engine_inoperative.tables, 'UP'));
             show('oei', '');
 
-            if (!to || !ldg) return show('as', 'OUT OF AFM', red);
+            if (!to || !ldg) return show('as', 'OUT OF AFM', err);
             const low = to.low || ldg.low;
             const addM = Number(cfg.fuel_constants.accelerate_stop_add_m) || 85;
-            show('as', `${Math.ceil(to.gr) + addM + Math.ceil(ldg.gr)} m${low ? ' *' : ''}`, low ? amber : '');
+            show('as', `${Math.ceil(to.gr) + addM + Math.ceil(ldg.gr)} m${low ? ' *' : ''}`, low ? warn : '');
         }
 
         function calculate() {
