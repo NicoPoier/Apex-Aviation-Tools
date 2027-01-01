@@ -2760,7 +2760,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 toGrAdj = gr;
                 toClamped = !!(toGrR.clamped || toObR.clamped);
                 const mark = toClamped ? ' *' : '';
-                setPerfOutput(toEl, ${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}, mark ? 'warn' : 'ok');
+                setPerfOutput(toEl, `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, mark ? 'warn' : 'ok');
             }
 
 			const vyTbl = (cfg.vspeed_tables && cfg.vspeed_tables.vy_table) || {};
@@ -2829,14 +2829,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const ob = ldgObR.value * windF * wetF;
                 const ldgClamped = !!(ldgGrR.clamped || ldgObR.clamped);
                 const mark = ldgClamped ? ' *' : '';
-                setPerfOutput(ldgEl, ${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}, mark ? 'warn' : 'ok');
+                setPerfOutput(ldgEl, `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, mark ? 'warn' : 'ok');
 
                 if (toGrAdj === null) {
                     setPerfOutput(asEl, 'OUT OF AFM', 'err');
                 } else {
                     const accStop = toGrAdj + addM + gr;
                     const asMark = (toClamped || ldgClamped) ? ' *' : '';
-                    setPerfOutput(asEl, ${Math.ceil(accStop)} m${asMark}, asMark ? 'warn' : 'ok');
+                    setPerfOutput(asEl, `${Math.ceil(accStop)} m${asMark}`, asMark ? 'warn' : 'ok');
                 }
             }
             if (ldgGrR.value === null || ldgObR.value === null) {
