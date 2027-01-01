@@ -2709,15 +2709,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 			const okColor = isDark ? '#f8fafc' : '#0f172a';
 			const warnColor = isDark ? '#fbbf24' : '#b45309';
 			const errColor = isDark ? '#f87171' : '#b91c1c';
-
-			function setPerfOutput(el, text, state = 'ok') {
+			const show = (name, text, state = 'ok') => {
+				const el = panel.querySelector(`.wb-perf-${name}`);
 				if (!el) return;
 				el.textContent = text;
 				el.dataset.perfState = state;
-				if (state === 'err') el.style.color = errColor;
-				else if (state === 'warn') el.style.color = warnColor;
-				else el.style.color = okColor;
-			}
+				el.style.color = state === 'err' ? errColor : state === 'warn' ? warnColor : okColor;
+			};
 
             const noFairing = !!panel.querySelector('.wb-perf-nofairing').checked;
 
@@ -2743,7 +2741,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             let toClamped = false;
 
             if (toGrR.value === null || toObR.value === null) {
-                setPerfOutput(toEl, 'OUT OF AFM', 'err');
+                show('to', 'OUT OF AFM', 'err');
             } else {
                 const windF = toHw >= 0 ? Math.max(0.5, 1 - (toHw / 12) * 0.1) : 1 + (Math.abs(toHw) / 2) * 0.1;
                 const slopeF = toSlope > 0 ? 1 + toSlope * 0.15 : 1;
@@ -2760,7 +2758,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 toGrAdj = gr;
                 toClamped = !!(toGrR.clamped || toObR.clamped);
                 const mark = toClamped ? ' *' : '';
-                setPerfOutput(toEl, `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, mark ? 'warn' : 'ok');
+                show('to', `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, mark ? 'warn' : 'ok');
             }
 
 			const vyTbl = (cfg.vspeed_tables && cfg.vspeed_tables.vy_table) || {};
@@ -2775,12 +2773,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const iclR = perfInterp3D(da40PerfData.takeoff_climb.tables_by_weight_kg, towMass, iclPa, iclOat, 'roc_ft_min');
             const iclEl = panel.querySelector('.wb-perf-icl');
             if (iclR.value === null) {
-                setPerfOutput(iclEl, 'OUT OF AFM', 'err');
+                show('icl', 'OUT OF AFM', 'err');
             } else {
                 const mark = iclR.clamped ? ' *' : '';
                 const val = Math.round(iclR.value + (noFairing ? -20 : 0));
                 const grad = calcClimbGradient(val, da40ToVy, iclPa, iclOat);
-                setPerfOutput(iclEl, `${val} fpm${formatClimbGradientText(grad)}${mark}`, mark ? 'warn' : 'ok');
+                show('icl', `${val} fpm${formatClimbGradientText(grad)}${mark}`, mark ? 'warn' : 'ok');
             }
 
             // CRZ CLB Rate (5.3.9) - independent PA (default 2000) & OAT
@@ -2791,12 +2789,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const cclR = perfInterp3D(da40PerfData.cruise_climb.tables_by_weight_kg, towMass, cclPa, cclOat, 'roc_ft_min');
             const cclEl = panel.querySelector('.wb-perf-ccl');
             if (cclR.value === null) {
-                setPerfOutput(cclEl, 'OUT OF AFM', 'err');
+                show('ccl', 'OUT OF AFM', 'err');
             } else {
                 const mark = cclR.clamped ? ' *' : '';
                 const val = Math.round(cclR.value + (noFairing ? -40 : 0));
                 const grad = calcClimbGradient(val, da40CrzVy, cclPa, cclOat);
-                setPerfOutput(cclEl, `${val} fpm${formatClimbGradientText(grad)}${mark}`, mark ? 'warn' : 'ok');
+                show('ccl', `${val} fpm${formatClimbGradientText(grad)}${mark}`, mark ? 'warn' : 'ok');
             }
 
             // LDG independent inputs
@@ -2816,7 +2814,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const ldgObR = perfInterp3D(ldgTables, ldwMass, ldgPa, ldgOat, 'obstacle_50ft_m');
             const ldgEl = panel.querySelector('.wb-perf-ldg');
             if (ldgGrR.value === null || ldgObR.value === null) {
-                setPerfOutput(ldgEl, 'OUT OF AFM', 'err');
+                show('ldg', 'OUT OF AFM', 'err');
             } else {
                 const windF = ldgHw >= 0 ? Math.max(0.5, 1 - (ldgHw / 20) * 0.1) : 1 + (Math.abs(ldgHw) / 3) * 0.1;
                 const wetF = ldgCond === 'paved_wet' ? 1.15 : 1;
@@ -2829,18 +2827,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const ob = ldgObR.value * windF * wetF;
                 const ldgClamped = !!(ldgGrR.clamped || ldgObR.clamped);
                 const mark = ldgClamped ? ' *' : '';
-                setPerfOutput(ldgEl, `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, mark ? 'warn' : 'ok');
+                show('ldg', `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, mark ? 'warn' : 'ok');
 
                 if (toGrAdj === null) {
-                    setPerfOutput(asEl, 'OUT OF AFM', 'err');
+                    show('as', 'OUT OF AFM', 'err');
                 } else {
                     const accStop = toGrAdj + addM + gr;
                     const asMark = (toClamped || ldgClamped) ? ' *' : '';
-                    setPerfOutput(asEl, `${Math.ceil(accStop)} m${asMark}`, asMark ? 'warn' : 'ok');
+                    show('as', `${Math.ceil(accStop)} m${asMark}`, asMark ? 'warn' : 'ok');
                 }
             }
             if (ldgGrR.value === null || ldgObR.value === null) {
-                setPerfOutput(asEl, 'OUT OF AFM', 'err');
+                show('as', 'OUT OF AFM', 'err');
             }
         }
 
