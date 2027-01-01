@@ -3032,8 +3032,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             status.textContent = `${tail}｜AFM ${data.document.doc_no} Rev. ${data.document.rev}`;
 
             const dist = (name, r) => r
-                ? show(name, `${Math.ceil(r.gr)} | ${Math.ceil(r.ob)} m${r.low ? ' *' : ''}`, r.low ? warn : '')
-                : show(name, 'OUT OF AFM', err);
+                ? show(name, `${Math.ceil(r.gr)} | ${Math.ceil(r.ob)} m${r.low ? ' *' : ''}`, r.low ? 'warn' : '')
+                : show(name, 'OUT OF AFM', 'err');
 
             const toC = da42ReadCond(panel, 'to');
             const to = da42Takeoff(data, towMass, toC, q('.wb42-to-flaps').value);
@@ -3049,7 +3049,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const pa = isNaN(paVal) ? 2000 : paVal;
                 const oat = isNaN(oatVal) ? 15 : oatVal;
                 const r = da42Lookup(tables, towMass, pa, oat, 'roc');
-                if (!r) return show(name, 'OUT OF AFM', err);
+                if (!r) return show(name, 'OUT OF AFM', 'err');
                 const roc = Math.floor(r.value);
 
                 let vyKt = 90;
@@ -3062,17 +3062,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const grad = calcClimbGradient(roc, vyKt, pa, oat);
 
                 const weak = name.startsWith('oei') && roc < data.climb_performance.one_engine_inoperative.caution_low_climb_threshold_fpm;
-                show(name, `${roc} fpm${formatClimbGradientText(grad)}${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? err : r.low ? warn : '');
+                show(name, `${roc} fpm${formatClimbGradientText(grad)}${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? 'err' : r.low ? 'warn' : '');
             };
             const aeoFlaps = q('.wb42-aeo-flaps').value;
             climb('aeo', data.climb_performance.all_engines_operating.tables.filter(t => t.flaps === aeoFlaps), aeoFlaps);
             [0, 1, 2].forEach(i => climb(`oei${i}`, data.climb_performance.one_engine_inoperative.tables, 'UP'));
             show('oei', '');
 
-            if (!to || !ldg) return show('as', 'OUT OF AFM', err);
+            if (!to || !ldg) return show('as', 'OUT OF AFM', 'err');
             const low = to.low || ldg.low;
             const addM = Number(cfg.fuel_constants.accelerate_stop_add_m) || 85;
-            show('as', `${Math.ceil(to.gr) + addM + Math.ceil(ldg.gr)} m${low ? ' *' : ''}`, low ? warn : '');
+            show('as', `${Math.ceil(to.gr) + addM + Math.ceil(ldg.gr)} m${low ? ' *' : ''}`, low ? 'warn' : '');
         }
 
         function calculate() {
