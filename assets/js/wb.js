@@ -2556,12 +2556,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             panel.className = 'apex-wb-perf';
             panel.style.cssText = 'margin-top:16px;padding:12px 14px;border:1px solid #d9dee7;border-radius:8px;background:#fafbfd;';
             const addM = (cfg.fuel_constants && Number(cfg.fuel_constants.accelerate_stop_add_m)) || 70;
-			const setPerfOutput = (el, text, state) => {
-				if (!el) return;
-				el.textContent = text;
-				el.dataset.perfState = state; // 'ok' | 'warn' | 'err'
-				el.style.color = state === 'err' ? errColor : state === 'warn' ? warnColor : okColor;
-			};
             panel.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                     <div style="font-weight:700;font-size:14px;">DA40-NG Performance</div>
@@ -2740,7 +2734,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             let toClamped = false;
 
             if (toGrR.value === null || toObR.value === null) {
-                setPerfOutput(toEl, 'OUT OF AFM', 'err');
+                toEl.textContent = 'OUT OF AFM';
+                toEl.style.color = errColor;
             } else {
                 const windF = toHw >= 0 ? Math.max(0.5, 1 - (toHw / 12) * 0.1) : 1 + (Math.abs(toHw) / 2) * 0.1;
                 const slopeF = toSlope > 0 ? 1 + toSlope * 0.15 : 1;
@@ -2757,7 +2752,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 toGrAdj = gr;
                 toClamped = !!(toGrR.clamped || toObR.clamped);
                 const mark = toClamped ? ' *' : '';
-                setPerfOutput(toEl, `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, toClamped ? 'warn' : 'ok');}`;
+                toEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
+                toEl.style.color = mark ? warnColor : okColor;
             }
 
 			const vyTbl = (cfg.vspeed_tables && cfg.vspeed_tables.vy_table) || {};
@@ -2772,12 +2768,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const iclR = perfInterp3D(da40PerfData.takeoff_climb.tables_by_weight_kg, towMass, iclPa, iclOat, 'roc_ft_min');
             const iclEl = panel.querySelector('.wb-perf-icl');
             if (iclR.value === null) {
-                setPerfOutput(iclEl, 'OUT OF AFM', 'err');
+                iclEl.textContent = 'OUT OF AFM';
+                iclEl.style.color = errColor;
             } else {
                 const mark = iclR.clamped ? ' *' : '';
                 const val = Math.round(iclR.value + (noFairing ? -20 : 0));
                 const grad = calcClimbGradient(val, da40ToVy, iclPa, iclOat);
-               setPerfOutput(iclEl, val + ' fpm' + formatClimbGradientText(grad) + mark, iclR.clamped ? 'warn' : 'ok');
+                iclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
+                iclEl.style.color = mark ? warnColor : okColor;
             }
 
             // CRZ CLB Rate (5.3.9) - independent PA (default 2000) & OAT
@@ -2788,12 +2786,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const cclR = perfInterp3D(da40PerfData.cruise_climb.tables_by_weight_kg, towMass, cclPa, cclOat, 'roc_ft_min');
             const cclEl = panel.querySelector('.wb-perf-ccl');
             if (cclR.value === null) {
-                setPerfOutput(cclEl, 'OUT OF AFM', 'err');
+                cclEl.textContent = 'OUT OF AFM';
+                cclEl.style.color = errColor;
             } else {
                 const mark = cclR.clamped ? ' *' : '';
                 const val = Math.round(cclR.value + (noFairing ? -40 : 0));
                 const grad = calcClimbGradient(val, da40CrzVy, cclPa, cclOat);
-                setPerfOutput(cclEl, val + ' fpm' + formatClimbGradientText(grad) + mark, cclR.clamped ? 'warn' : 'ok');
+                cclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
+                cclEl.style.color = mark ? warnColor : okColor;
             }
 
             // LDG independent inputs
@@ -2813,8 +2813,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const ldgObR = perfInterp3D(ldgTables, ldwMass, ldgPa, ldgOat, 'obstacle_50ft_m');
             const ldgEl = panel.querySelector('.wb-perf-ldg');
             if (ldgGrR.value === null || ldgObR.value === null) {
-                setPerfOutput(ldgEl, 'OUT OF AFM', 'err');
-				setPerfOutput(asEl, 'OUT OF AFM', 'err');
+                ldgEl.textContent = 'OUT OF AFM';
+                ldgEl.style.color = errColor;
             } else {
                 const windF = ldgHw >= 0 ? Math.max(0.5, 1 - (ldgHw / 20) * 0.1) : 1 + (Math.abs(ldgHw) / 3) * 0.1;
                 const wetF = ldgCond === 'paved_wet' ? 1.15 : 1;
@@ -2827,15 +2827,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const ob = ldgObR.value * windF * wetF;
                 const ldgClamped = !!(ldgGrR.clamped || ldgObR.clamped);
                 const mark = ldgClamped ? ' *' : '';
-                setPerfOutput(ldgEl, `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`, ldgClamped ? 'warn' : 'ok');
+                ldgEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
+                ldgEl.style.color = mark ? warnColor : okColor;
 
                 if (toGrAdj === null) {
-                    setPerfOutput(asEl, 'OUT OF AFM', 'err');
+                    asEl.textContent = 'OUT OF AFM';
+                    asEl.style.color = errColor;
                 } else {
                     const accStop = toGrAdj + addM + gr;
-                    const asClamped = toClamped || ldgClamped;
-					const asMark = asClamped ? ' *' : '';
-					setPerfOutput(asEl, `${Math.ceil(accStop)} m${asMark}`, asClamped ? 'warn' : 'ok');
+                    const asMark = (toClamped || ldgClamped) ? ' *' : '';
+                    asEl.textContent = `${Math.ceil(accStop)} m${asMark}`;
+                    asEl.style.color = asMark ? warnColor : okColor;
                 }
             }
             if (ldgGrR.value === null || ldgObR.value === null) {
