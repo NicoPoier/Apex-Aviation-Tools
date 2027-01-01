@@ -5,7 +5,7 @@ window.APEX_WB_CONFIG = {
   "aircraft_configs": {
     "da40": {
       "title": "DA40-NG W&B Calculator (Rev 2.3)",
-      "fleet_file": "da40_fleet.json",
+      "fleet_file": "data/da40/fleet.json",
       "fuel_constants": {
         "liters_per_usg": 3.785,
         "kg_per_usg_jet_a1": 3.18,
@@ -396,7 +396,7 @@ window.APEX_WB_CONFIG = {
     },
     "da42": {
       "title": "DA42-NG W&B Calculator (Rev 2.3)",
-      "fleet_file": "da42_fleet.json",
+      "fleet_file": "data/da42/fleet.json",
       "fuel_constants": {
         "liters_per_usg": 3.785,
         "kg_per_usg_jet_a1": 3.18,
@@ -1978,8 +1978,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 				}
 			}
 			const candidates = base
-				? [`${base}/${tpl.file}`, `${base}/assets/${tpl.file}`, `/${tpl.file}`, `/assets/${tpl.file}`]
-				: [`assets/${tpl.file}`, `/${tpl.file}`, tpl.file];
+				? [`${base}/../templates/${tpl.file}`, `${base}/templates/${tpl.file}`, `assets/templates/${tpl.file}`]
+				: [`assets/templates/${tpl.file}`, `templates/${tpl.file}`];
 
 			let existingPdfBytes = null;
 			for (const u of candidates) {
@@ -2592,8 +2592,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 }
                 const candidates = base
-                    ? [`${base}/da40_perf-v4.json`, `${base}/assets/da40_perf-v4.json`, 'da40_perf-v4.json']
-                    : ['assets/da40_perf-v4.json', 'da40_perf-v4.json'];
+                    ? [`${base}/../data/da40/perf.json`, `${base}/data/da40/perf.json`, 'assets/data/da40/perf.json']
+					: ['assets/data/da40/perf.json', 'data/da40/perf.json'];
                 const tryFetch = (idx) => {
                     if (idx >= candidates.length) return Promise.reject(new Error('da40_perf-v4.json not found'));
                     return fetch(candidates[idx]).then(r => {
@@ -2611,7 +2611,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     .catch(() => {
                         const st = panel.querySelector('.wb-perf-status');
                         if (st) {
-                            st.textContent = '找不到 assets/da40_perf-v4.json';
+                            st.textContent = '找不到 assets/data/da40/perf.json';
                             st.style.color = '#b91c1c';
                         }
                     });
@@ -2764,8 +2764,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         // DA42 Performance Module (AFM 5.3, 依機號查表)
         // ============================================================
         const DA42_PERF_FILES = {
-            'B-89001': 'da42_b89001_performance_afm_rev9.json',
-            'B-89002': 'da42_b89002_da42_vi_performance_rev7_complete.json'
+            'B-89001': 'data/da42/perf_b89001.json',
+            'B-89002': 'data/da42/perf_b89002.json'
         };
         const da42PerfCache = {}; // tail -> JSON | 'loading' | 'error'
 
@@ -2915,7 +2915,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const script = Array.from(document.getElementsByTagName('script')).map(s => s.src || '')
                 .find(s => s.includes('wb.js') || s.includes('wb-v'));
             const base = (window.APEX_WB_ASSETS_URL || (script ? script.replace(/\/[^/?#]+([?#].*)?$/, '') : '')).replace(/\/$/, '');
-            const urls = base ? [`${base}/${file}`, `${base}/assets/${file}`, file] : [`assets/${file}`, file];
+            const urls = base ? [`${base}/../${file}`, `${base}/${file}`, `assets/${file}`] : [`assets/${file}`, file];
             const tryFetch = i => i >= urls.length ? Promise.reject(new Error(file))
                 : fetch(urls[i]).then(r => r.ok ? r.json() : Promise.reject(new Error(file))).catch(() => tryFetch(i + 1));
             tryFetch(0)

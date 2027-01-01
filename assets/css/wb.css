@@ -73,7 +73,8 @@
     text-align: right;
 }
 
-.apex-wb-btn-export {
+.apex-wb-btn-export,
+.apex-wb-btn-print {
     height: 34px;
     padding: 0 14px;
     border: 1px solid var(--apex-primary);
