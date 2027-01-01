@@ -2643,6 +2643,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const panel = ensureDa40PerfPanel();
             if (!panel || !da40PerfData) return;
 
+			const isDark =
+				document.documentElement.getAttribute('data-theme') === 'dark' ||
+				(document.documentElement.getAttribute('data-theme') !== 'light' &&
+					window.matchMedia('(prefers-color-scheme: dark)').matches);
+			const okColor = isDark ? '#f8fafc' : '#0f172a';
+			const warnColor = isDark ? '#fbbf24' : '#b45309';
+			const errColor = isDark ? '#f87171' : '#b91c1c';
+
             const noFairing = !!panel.querySelector('.wb-perf-nofairing').checked;
 
             // T/O independent inputs
@@ -2668,25 +2676,52 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (toGrR.value === null || toObR.value === null) {
                 toEl.textContent = 'OUT OF AFM';
-                toEl.style.color = '#b91c1c';
+                toEl.style.color = errColor;
             } else {
-                const windF = toHw >= 0 ? Math.max(0.5, 1 - (toHw / 12) * 0.1) : 1 + (Math.abs(toHw) / 2) * 0.1;
-                const slopeF = toSlope > 0 ? 1 + toSlope * 0.15 : 1;
-                let grMult = 1;
-                let softMult = 1;
-                if (toCond === 'grass_dry_5cm') grMult = 1.10;
-                else if (toCond === 'grass_dry_10cm') grMult = 1.30;
-                else if (toCond === 'grass_dry_25cm') grMult = 1.45;
-                else if (toCond === 'grass_wet') grMult = 1.10 * 1.20;
-                else if (toCond === 'soft_ground') softMult = 1.50;
-
-                let gr = toGrR.value * windF * slopeF * grMult * softMult + (noFairing ? 20 : 0);
-                let ob = toObR.value * windF + (noFairing ? 30 : 0);
-                toGrAdj = gr;
-                toClamped = !!(toGrR.clamped || toObR.clamped);
-                const mark = toClamped ? ' *' : '';
+                // ...
                 toEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
-                toEl.style.color = mark ? '#b45309' : '#0f172a';
+                toEl.style.color = mark ? warnColor : okColor;
+            }
+
+            if (iclR.value === null) {
+                iclEl.textContent = 'OUT OF AFM';
+                iclEl.style.color = errColor;
+            } else {
+                // ...
+                iclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
+                iclEl.style.color = mark ? warnColor : okColor;
+            }
+
+            if (cclR.value === null) {
+                cclEl.textContent = 'OUT OF AFM';
+                cclEl.style.color = errColor;
+            } else {
+                // ...
+                cclEl.textContent = `${val} fpm${formatClimbGradientText(grad)}${mark}`;
+                cclEl.style.color = mark ? warnColor : okColor;
+            }
+
+            if (ldgGrR.value === null || ldgObR.value === null) {
+                ldgEl.textContent = 'OUT OF AFM';
+                ldgEl.style.color = errColor;
+            } else {
+                // ...
+                ldgEl.textContent = `${Math.ceil(gr)} | ${Math.ceil(ob)} m${mark}`;
+                ldgEl.style.color = mark ? warnColor : okColor;
+
+                if (toGrAdj === null) {
+                    asEl.textContent = 'OUT OF AFM';
+                    asEl.style.color = errColor;
+                } else {
+                    const accStop = toGrAdj + addM + gr;
+                    const asMark = (toClamped || ldgClamped) ? ' *' : '';
+                    asEl.textContent = `${Math.ceil(accStop)} m${asMark}`;
+                    asEl.style.color = asMark ? warnColor : okColor;
+                }
+            }
+            if (ldgGrR.value === null || ldgObR.value === null) {
+                asEl.textContent = 'OUT OF AFM';
+                asEl.style.color = errColor;
             }
 
 			const vyTbl = (cfg.vspeed_tables && cfg.vspeed_tables.vy_table) || {};
