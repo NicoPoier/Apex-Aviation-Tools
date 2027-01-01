@@ -2777,7 +2777,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const mark = iclR.clamped ? ' *' : '';
                 const val = Math.round(iclR.value + (noFairing ? -20 : 0));
                 const grad = calcClimbGradient(val, da40ToVy, iclPa, iclOat);
-                setPerfOutput(iclEl, `${val} fpm${formatClimbGradientText(grad)}${mark}`, iclR.clamped ? 'warn' : 'ok');
+               setPerfOutput(iclEl, val + ' fpm' + formatClimbGradientText(grad) + mark, iclR.clamped ? 'warn' : 'ok');
             }
 
             // CRZ CLB Rate (5.3.9) - independent PA (default 2000) & OAT
