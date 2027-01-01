@@ -2793,7 +2793,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const mark = cclR.clamped ? ' *' : '';
                 const val = Math.round(cclR.value + (noFairing ? -40 : 0));
                 const grad = calcClimbGradient(val, da40CrzVy, cclPa, cclOat);
-                setPerfOutput(cclEl, `${val} fpm${formatClimbGradientText(grad)}${mark}`, cclR.clamped ? 'warn' : 'ok');
+                setPerfOutput(cclEl, val + ' fpm' + formatClimbGradientText(grad) + mark, cclR.clamped ? 'warn' : 'ok');
             }
 
             // LDG independent inputs
