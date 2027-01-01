@@ -4,7 +4,6 @@ window.APEX_WB_CONFIG = {
   "revision": "Rev 2.3",
   "aircraft_configs": {
     "da40": {
-      "title": "DA40-NG W&B Calculator (Rev 2.3)",
       "fleet_file": "data/da40/fleet.json",
       "fuel_constants": {
         "liters_per_usg": 3.785,
@@ -397,7 +396,6 @@ window.APEX_WB_CONFIG = {
       }
     },
     "da42": {
-      "title": "DA42-NG W&B Calculator (Rev 2.3)",
       "fleet_file": "data/da42/fleet.json",
       "fuel_constants": {
         "liters_per_usg": 3.785,
