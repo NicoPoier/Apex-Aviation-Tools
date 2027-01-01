@@ -2780,7 +2780,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const mark = iclR.clamped ? ' *' : '';
                 const val = Math.round(iclR.value + (noFairing ? -20 : 0));
                 const grad = calcClimbGradient(val, da40ToVy, iclPa, iclOat);
-                setPerfOutput(iclEl, ${val} fpm${formatClimbGradientText(grad)}${mark}, mark ? 'warn' : 'ok');
+                setPerfOutput(iclEl, `${val} fpm${formatClimbGradientText(grad)}${mark}`, mark ? 'warn' : 'ok');
             }
 
             // CRZ CLB Rate (5.3.9) - independent PA (default 2000) & OAT
@@ -2796,7 +2796,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const mark = cclR.clamped ? ' *' : '';
                 const val = Math.round(cclR.value + (noFairing ? -40 : 0));
                 const grad = calcClimbGradient(val, da40CrzVy, cclPa, cclOat);
-                setPerfOutput(cclEl, ${val} fpm${formatClimbGradientText(grad)}${mark}, mark ? 'warn' : 'ok');
+                setPerfOutput(cclEl, `${val} fpm${formatClimbGradientText(grad)}${mark}`, mark ? 'warn' : 'ok');
             }
 
             // LDG independent inputs
