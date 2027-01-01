@@ -20,7 +20,7 @@ window.APEX_WB_CONFIG = {
         "pattern_gph": 5.1,
         "accelerate_stop_add_m": 70,
 		"reserve_default_usg": 4,
-		"reserve_mode": "fixed_default", // "fixed_default" | "gph_45m"
+		"reserve_mode": "fixed_default"
       },
       "payload_rows": [
         {
@@ -1427,7 +1427,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <tr>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:16%;"></th>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Trip<br><span style="font-weight:400;font-size:10px;">(Block Time)</span></th>
-                                    <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Reserve<br><span style="font-weight:400;font-size:10px;">(Reserve (FOM Def.))</span></th>
+                                    <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Reserve<br><span style="font-weight:400;font-size:10px;">(FOM Def.)</span></th>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Extra</th>
                                     <th style="padding:4px;border:1px solid #cbd5e1;width:21%;">Minimum Fuel<br><span style="font-weight:400;font-size:10px;">Required</span></th>
                                 </tr>
@@ -3238,7 +3238,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 					ctrl.style.removeProperty('background-color');
 					ctrl.style.removeProperty('color');
 					ctrl.style.removeProperty('border-color');
-				};
+				}
 			});
 		}
 		
@@ -3329,7 +3329,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             el.addEventListener('input', updateFuelCalc);
             el.addEventListener('change', updateFuelCalc);
         });
-        updateFuelCalc();
+        syncDefaultReserveUsg();
+		updateFuelCalc();
 		
 		const origCalculate = calculate;
         calculate = function () {
