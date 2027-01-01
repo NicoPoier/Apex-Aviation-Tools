@@ -3240,7 +3240,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 					ctrl.style.removeProperty('border-color');
 				}
 			});
-		}
 		
 			const fcBox = container.querySelector('.apex-wb-fuel-calc');
             if (fcBox) {
@@ -3276,7 +3275,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         // Fuel Calculations 自動計算
-        const fcResUsgInput = container.querySelector('.wb-fc-res-usg-input');
+        const fcModeSel = container.querySelector('.wb-fc-mode');
+		const fcTimeInput = container.querySelector('.wb-fc-time');
+		const fcExtraUsgInput = container.querySelector('.wb-fc-extra-usg');
+		const fcResUsgInput = container.querySelector('.wb-fc-res-usg-input');
 		let reserveManual = false;
 
 		function syncDefaultReserveUsg() {
