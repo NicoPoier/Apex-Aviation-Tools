@@ -238,7 +238,7 @@ html, body {
 .apex-wb-chart-wrap {
     position: relative;
     width: 100%;
-    height: clamp(240px, 28vw, 380px);
+    height: auto;
 }
 
 .apex-wb-container canvas {
