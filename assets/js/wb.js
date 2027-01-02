@@ -3380,6 +3380,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
         }
+	}
 
         // Fuel Calculations 自動計算
         const fcModeSel = container.querySelector('.wb-fc-mode');
