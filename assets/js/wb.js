@@ -2182,6 +2182,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 			}
         });
 
+		let resizeTimer = null;
+		window.addEventListener('resize', () => {
+			clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(() => {
+				if (chart && typeof chart.resize === 'function') {
+					chart.resize();
+				}
+			}, 120);
+		});
+
         function getDa40FuelMaxKg(ac) {
             const tankLimits = (cfg.fuel_constants && cfg.fuel_constants.tank_limits_kg) || {};
             const tankStr = String(ac.fuel_tank || '').toLowerCase();
