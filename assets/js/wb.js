@@ -1518,8 +1518,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         let frontManual = false;
         let rearManual = false;
 		function confirmIfWarning() {
-			if (alertBox.style.display === 'block') {
-				return window.confirm('目前有 AFM 上限或燃油警告，確定要繼續匯出 / 列印嗎？');
+			const hasWbWarning = alertBox.style.display === 'block';
+			const hasPerfWarning = !!container.querySelector('.apex-wb-perf [data-perf-state="err"]');
+			if (hasWbWarning || hasPerfWarning) {
+				return window.confirm('目前有 AFM 上限、燃油或性能警告，確定要繼續匯出 / 列印嗎？');
 			}
 			return true;
 		}
@@ -2419,7 +2421,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const exceeded = sum > rule.max_kg;
                 (rule.keys || []).forEach(k => {
                     const el = container.querySelector(`.wb-input[data-key="${k}"]`);
-                    if (el) el.classList.toggle('apex-wb-input-over', exceeded);
+                    if (el && exceeded) el.classList.add('apex-wb-input-over');
                 });
                 if (exceeded) {
                     warnings.push(`${rule.label} 合計超標 (${sum.toFixed(1)} / ${rule.max_kg} kg)`);
@@ -2610,7 +2612,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <label>OAT (°C) <input type="number" class="wb-to-oat" value="15" step="1" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
                             <label>RWY HDG <input type="number" class="wb-to-rwy" value="040" step="10" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
                             <label>W. Dir <input type="number" class="wb-to-wdir" value="040" step="10" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>W. Spd (kt) <input type="number" class="wb-to-wspd" value="10" min="0" step="1" style="width:52px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
+                            <label>W. Spd (kt) <input type="number" class="wb-to-wspd" value="0" min="0" step="1" style="width:52px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
                             <label>Slope (%) <input type="number" class="wb-to-slope" value="0" step="0.1" style="width:54px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
                             <label>RWY Cond.
                                 <select class="wb-to-cond" style="padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;">
@@ -2660,7 +2662,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <label>OAT (°C) <input type="number" class="wb-ldg-oat" value="15" step="1" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
                             <label>RWY HDG <input type="number" class="wb-ldg-rwy" value="040" step="10" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
                             <label>W. Dir <input type="number" class="wb-ldg-wdir" value="040" step="10" style="width:56px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
-                            <label>W. Spd (kt) <input type="number" class="wb-ldg-wspd" value="10" min="0" step="1" style="width:52px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
+                            <label>W. Spd (kt) <input type="number" class="wb-ldg-wspd" value="0" min="0" step="1" style="width:52px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
                             <label>Slope (%) <input type="number" class="wb-ldg-slope" value="0" step="0.1" style="width:54px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;"></label>
                             <label>RWY Cond.
                                 <select class="wb-ldg-cond" style="padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;">
@@ -2973,7 +2975,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const check = (cls, label) => `<label><input type="checkbox" class="${cls}"> ${label}</label>`;
             const runway = p => num(`wb42-${p}-pa`, 'PA (ft)', 0, 100) + num(`wb42-${p}-oat`, 'OAT (°C)', 15, 1)
                 + num(`wb42-${p}-rwy`, 'RWY HDG', '040', 10) + num(`wb42-${p}-wdir`, 'W. Dir', '040', 10)
-                + num(`wb42-${p}-wspd`, 'W. Spd (kt)', 10, 1) + num(`wb42-${p}-slope`, 'Slope (%, 上坡+)', 0, 0.1)
+                + num(`wb42-${p}-wspd`, 'W. Spd (kt)', 0, 1) + num(`wb42-${p}-slope`, 'Slope (%, 上坡+)', 0, 0.1)
                 + sel(`wb42-${p}-surface`, 'Surface', [['paved', 'Paved'], ['g5', 'Grass ≤5cm'], ['g10', 'Grass 5-10cm'], ['g25', p === 'to' ? 'Grass 10-25cm' : 'Grass >10cm']])
                 + check(`wb42-${p}-wet`, 'Wet') + check(`wb42-${p}-soft`, 'Soft ground');
             const air = p => num(`wb42-${p}-pa`, 'PA (ft)', 2000, 100) + num(`wb42-${p}-oat`, 'OAT (°C)', 15, 1);
@@ -3380,7 +3382,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
         }
-	}
+		}
 
         // Fuel Calculations 自動計算
         const fcModeSel = container.querySelector('.wb-fc-mode');
