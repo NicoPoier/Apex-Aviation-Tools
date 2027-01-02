@@ -19,16 +19,23 @@
     background: var(--apex-bg);
     border: 1px solid var(--apex-border);
     border-radius: var(--apex-radius);
-    padding: 16px;
+    padding: clamp(10px, 1.5vw, 22px);
     box-sizing: border-box;
-    max-width: 1280px;
+    width: min(96vw, 1800px);
+    max-width: 1800px;
     margin: 0 auto;
+    font-size: clamp(13px, 0.85vw, 15px);
 }
 
 .apex-wb-container *,
 .apex-wb-container *::before,
 .apex-wb-container *::after {
     box-sizing: border-box;
+}
+
+html, body {
+    max-width: 100%;
+    overflow-x: clip;
 }
 
 /* Header & Controls */
@@ -42,7 +49,7 @@
 }
 
 .apex-wb-title {
-    font-size: 1.15rem;
+    font-size: clamp(1.05rem, 1.25vw, 1.3rem);
     font-weight: 700;
     letter-spacing: 0.01em;
     margin-right: auto;
@@ -87,7 +94,8 @@
     transition: opacity 0.15s ease;
 }
 
-.apex-wb-btn-export:hover {
+.apex-wb-btn-export:hover,
+.apex-wb-btn-print:hover {
     opacity: 0.9;
 }
 
@@ -135,9 +143,14 @@
 /* Main Grid: Table + Chart */
 .apex-wb-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
-    gap: 16px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr);
+    gap: clamp(12px, 1.5vw, 24px);
     align-items: start;
+}
+
+.apex-wb-grid > div {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .apex-wb-table {
@@ -153,6 +166,7 @@
     border: 1px solid var(--apex-border-subtle);
     text-align: left;
     vertical-align: middle;
+    min-width: 0;
 }
 
 .apex-wb-table thead th {
@@ -213,11 +227,26 @@
 /* Chart Box */
 .apex-wb-chart-box {
     position: relative;
-    height: 460px;
+    height: auto !important;
+    min-height: 0;
     padding: 12px;
     border: 1px solid var(--apex-border-subtle);
     border-radius: 8px;
     background: #fff;
+}
+
+.apex-wb-chart-wrap {
+    position: relative;
+    width: 100%;
+    height: clamp(240px, 28vw, 380px);
+}
+
+.apex-wb-container canvas {
+    max-width: 100% !important;
+}
+
+.apex-wb-deice-l-wrap .wb-input {
+    flex: 0 0 auto;
 }
 
 /* Two-Column V-Speeds Box */
@@ -279,73 +308,29 @@
     white-space: nowrap;
 }
 
-/* Responsive */
-@media (max-width: 960px) {
+/* Large / Ultrawide Screens */
+@media (min-width: 1600px) {
     .apex-wb-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1.4fr) minmax(460px, 1fr);
     }
 
-    .apex-wb-chart-box {
-        height: 360px;
-    }
-}
-
-@media (max-width: 680px) {
     .apex-wb-vspeeds-columns {
-        grid-template-columns: 1fr;
-    }
-
-    .wb-input {
-        width: 82px;
+        gap: 16px;
     }
 }
 
-/* Print Styles */
-@media print {
-    .apex-wb-container {
-        border: none;
-        padding: 0;
-        max-width: 100%;
-    }
-
-    .apex-wb-btn-export {
-        display: none;
-    }
-
-    .apex-wb-chart-box {
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-
-    .apex-wb-vspeeds {
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-}
-/* === Responsive Design (Tablet & Mobile) === */
-html, body {
-    max-width: 100%;
-    overflow-x: clip;
-}
-
-.apex-wb-container canvas {
-    max-width: 100% !important;
-    height: auto !important;
-}
-
-/* 平板與窄視窗 (≤ 960px)：防止 Grid 子元素被表格撐開 */
-@media (max-width: 960px) {
+/* Laptop / Tablet Landscape */
+@media (max-width: 1080px) {
     .apex-wb-grid {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .apex-wb-grid > div {
-        min-width: 0;
-        max-width: 100%;
+    .apex-wb-chart-wrap {
+        height: clamp(260px, 45vw, 360px);
     }
 }
 
-/* 手機直式 (≤ 680px)：讓表格寬度鎖在視窗內並啟用橫向滑動 */
+/* Mobile Portrait */
 @media (max-width: 680px) {
     .apex-wb-container,
     .wb-card,
@@ -355,8 +340,28 @@ html, body {
         max-width: 100%;
         min-width: 0;
     }
-	
-    /* 關鍵：強制表格可左右滑動並維持四欄可讀寬度 */
+
+    .apex-wb-container {
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        padding: 10px;
+    }
+
+    .apex-wb-title {
+        width: 100%;
+        margin-right: 0;
+    }
+
+    .apex-wb-header {
+        gap: 8px;
+    }
+
+    .apex-wb-header label {
+        flex: 1 1 45%;
+        justify-content: space-between;
+    }
+
     .apex-wb-table {
         display: block;
         width: 100%;
@@ -378,11 +383,46 @@ html, body {
         font-size: 16px;
     }
 
+    .apex-wb-chart-wrap {
+        height: 260px;
+    }
+
+    .apex-wb-fuel-calc {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .apex-wb-fuel-calc table {
+        min-width: 360px;
+    }
+
     .apex-wb-vspeeds-columns {
         grid-template-columns: 1fr;
     }
 }
-/* === Dark Mode (System preference OR manual .apex-dark class) === */
+
+/* Print Styles */
+@media print {
+    .apex-wb-container {
+        border: none;
+        padding: 0;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .apex-wb-btn-export,
+    .apex-wb-btn-print {
+        display: none;
+    }
+
+    .apex-wb-chart-box,
+    .apex-wb-vspeeds {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}
+
+/* Dark Mode (System preference OR manual .apex-dark / data-theme) */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .apex-wb-container {
         --apex-bg: #0f172a;
@@ -398,7 +438,8 @@ html, body {
         --apex-warn-text: #fecaca;
         --apex-summary-bg: #1e293b;
     }
-	:root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei0,
+
+    :root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei0,
     :root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei1,
     :root:not([data-theme="light"]) .apex-wb-container .wb42-out-oei2 {
         color: #f1f5f9;
@@ -447,7 +488,8 @@ html.apex-dark .apex-wb-container .wb42-out-oei2 {
         color: #64748b;
     }
 
-    :root:not([data-theme="light"]) .apex-wb-btn-export {
+    :root:not([data-theme="light"]) .apex-wb-btn-export,
+    :root:not([data-theme="light"]) .apex-wb-btn-print {
         color: #0f172a;
     }
 }
@@ -468,12 +510,7 @@ html.apex-dark .apex-wb-container .wb42-out-oei2 {
     color: #64748b;
 }
 
-[data-theme="dark"] .apex-wb-btn-export {
+[data-theme="dark"] .apex-wb-btn-export,
+[data-theme="dark"] .apex-wb-btn-print {
     color: #0f172a;
-}
-.apex-wb-table td {
-    min-width: 0;
-}
-.apex-wb-deice-l-wrap .wb-input {
-    flex: 0 0 auto;
 }

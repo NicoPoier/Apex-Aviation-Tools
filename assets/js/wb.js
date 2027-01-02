@@ -1431,7 +1431,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </table>
                 </div>
                 <div class="apex-wb-chart-box" style="display:flex;flex-direction:column;gap:12px;height:auto;">
-                    <div style="position:relative;height:280px;width:100%;">
+                    <div class="apex-wb-chart-wrap">
                         <canvas class="wb-chart"></canvas>
                     </div>
                     <div class="apex-wb-fuel-calc" style="border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;font-size:12px;">
@@ -2710,12 +2710,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                         calculate();
                     })
                     .catch(() => {
-                        const st = panel.querySelector('.wb-perf-status');
-                        if (st) {
-                            st.textContent = '找不到 assets/data/da40/perf.json';
-                            st.style.color = '#b91c1c';
-                        }
-                    });
+						const st = panel.querySelector('.wb-perf-status');
+						if (st) {
+							st.textContent = '找不到 assets/data/da40/perf.json';
+							st.dataset.perfState = 'err';
+							st.style.color = getPerfPalette().err;
+						}
+					});
             }
             return panel;
         }
