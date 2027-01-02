@@ -1054,6 +1054,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         return;
     }
+	
+	const PERF_STATE_COLORS = {
+		dark: {
+			ok: '#f8fafc',
+			warn: '#fbbf24',
+			err: '#f87171'
+		},
+		light: {
+			ok: '#0f172a',
+			warn: '#b45309',
+			err: '#b91c1c'
+		}
+	};
+
+	function isDarkTheme() {
+		const theme = document.documentElement.getAttribute('data-theme');
+		return theme === 'dark' ||
+			(theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+	}
+
+	function getPerfPalette() {
+		return isDarkTheme() ? PERF_STATE_COLORS.dark : PERF_STATE_COLORS.light;
+	}
 
     const BAGGAGE_KEYS = new Set([
         'std_bag', 'short_ext', 'ext_fwd', 'ext_aft',
@@ -2702,19 +2725,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const panel = ensureDa40PerfPanel();
             if (!panel || !da40PerfData) return;
 
-			const isDark =
-				document.documentElement.getAttribute('data-theme') === 'dark' ||
-				(document.documentElement.getAttribute('data-theme') !== 'light' &&
-					window.matchMedia('(prefers-color-scheme: dark)').matches);
-			const okColor = isDark ? '#f8fafc' : '#0f172a';
-			const warnColor = isDark ? '#fbbf24' : '#b45309';
-			const errColor = isDark ? '#f87171' : '#b91c1c';
+			const palette = getPerfPalette();
 			const show = (name, text, state = 'ok') => {
 				const el = panel.querySelector(`.wb-perf-${name}`);
 				if (!el) return;
 				el.textContent = text;
 				el.dataset.perfState = state;
-				el.style.color = state === 'err' ? errColor : state === 'warn' ? warnColor : okColor;
+				el.style.color = palette[state] || palette.ok;
 			};
 
             const noFairing = !!panel.querySelector('.wb-perf-nofairing').checked;
@@ -3004,20 +3021,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (type !== 'da42') return;
             const panel = ensureDa42PerfPanel();
             const q = s => panel.querySelector(s);
-            const isDark =
-				document.documentElement.getAttribute('data-theme') === 'dark' ||
-				(document.documentElement.getAttribute('data-theme') !== 'light' &&
-					window.matchMedia('(prefers-color-scheme: dark)').matches);
-			const okColor = isDark ? '#f8fafc' : '#0f172a';
-			const warnColor = isDark ? '#fbbf24' : '#b45309';
-			const errColor = isDark ? '#f87171' : '#b91c1c';
-
+            const palette = getPerfPalette();
 			const show = (name, text, state = 'ok') => {
 				const el = q(`.wb42-out-${name}`);
 				if (!el) return;
 				el.textContent = text;
 				el.dataset.perfState = state;
-				el.style.color = state === 'err' ? errColor : state === 'warn' ? warnColor : okColor;
+				el.style.color = palette[state] || palette.ok;
 			};
             const tail = String(ac.tail_number || '').trim().toUpperCase();
             if (DA42_PERF_FILES[tail]) da42LoadData(tail);
@@ -3032,7 +3042,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             status.textContent = `${tail}｜AFM ${data.document.doc_no} Rev. ${data.document.rev}`;
 
             const dist = (name, r) => r
-                ? show(name, `${Math.ceil(r.gr)} | ${Math.ceil(r.ob)} m${r.low ? ' *' : ''}`, r.low ? 'warn' : '')
+                ? show(name, `${Math.ceil(r.gr)} | ${Math.ceil(r.ob)} m${r.low ? ' *' : ''}`, r.low ? 'warn' : 'ok')
                 : show(name, 'OUT OF AFM', 'err');
 
             const toC = da42ReadCond(panel, 'to');
@@ -3062,7 +3072,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const grad = calcClimbGradient(roc, vyKt, pa, oat);
 
                 const weak = name.startsWith('oei') && roc < data.climb_performance.one_engine_inoperative.caution_low_climb_threshold_fpm;
-                show(name, `${roc} fpm${formatClimbGradientText(grad)}${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? 'err' : r.low ? 'warn' : '');
+                show(name, `${roc} fpm${formatClimbGradientText(grad)}${r.low ? ' *' : ''}${weak ? ' (LOW CLIMB)' : ''}`, weak ? 'err' : r.low ? 'warn' : 'ok');
             };
             const aeoFlaps = q('.wb42-aeo-flaps').value;
             climb('aeo', data.climb_performance.all_engines_operating.tables.filter(t => t.flaps === aeoFlaps), aeoFlaps);
@@ -3072,7 +3082,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!to || !ldg) return show('as', 'OUT OF AFM', 'err');
             const low = to.low || ldg.low;
             const addM = Number(cfg.fuel_constants.accelerate_stop_add_m) || 85;
-            show('as', `${Math.ceil(to.gr) + addM + Math.ceil(ldg.gr)} m${low ? ' *' : ''}`, low ? 'warn' : '');
+            show('as', `${Math.ceil(to.gr) + addM + Math.ceil(ldg.gr)} m${low ? ' *' : ''}`, low ? 'warn' : 'ok');
         }
 
         function calculate() {
@@ -3298,17 +3308,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 				}
 			});
 
+			const palette = getPerfPalette();
+			const darkMode = isDarkTheme();
 			perfPanel.querySelectorAll('label, span').forEach((el) => {
 				const state = el.dataset.perfState;
-				if (state === 'err') {
-					el.style.color = isDark ? '#f87171' : '#b91c1c';
+				if (state === 'err' || state === 'warn') {
+					el.style.color = palette[state];
 					return;
 				}
-				if (state === 'warn') {
-					el.style.color = isDark ? '#fbbf24' : '#b45309';
-					return;
-				}
-				if (isDark) {
+				if (darkMode) {
 					el.style.color = '#e2e8f0';
 				} else {
 					el.style.removeProperty('color');
