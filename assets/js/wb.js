@@ -3337,7 +3337,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 					ctrl.style.removeProperty('border-color');
 				}
 			});
-		}
 		
 			const fcBox = container.querySelector('.apex-wb-fuel-calc');
             if (fcBox) {
